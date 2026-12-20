@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+    <!-- Home / Hardware Trainer -->
+    <url>
+        <loc>https://YOUR-DOMAIN.com/</loc>
+        <changefreq>weekly</changefreq>
+        <priority>1.0</priority>
+    </url>
+
+    <!-- Assembly Programming -->
+    <url>
+        <loc>https://YOUR-DOMAIN.com/assembly.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.9</priority>
+    </url>
+
+    <!-- Opcode Reference -->
+    <url>
+        <loc>https://YOUR-DOMAIN.com/opcode.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.9</priority>
+    </url>
+
+    <!-- 8051 Learning Guide -->
+    <url>
+        <loc>https://YOUR-DOMAIN.com/guide.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+
+</urlset>
