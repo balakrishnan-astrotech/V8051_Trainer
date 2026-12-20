@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V8051 — Interactive 8051 Opcode Explorer</title>
+  <link rel="stylesheet" href="css/op_guide.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code, .mono { font-family: var(--mono); }
+
+    /* Header & Nav */
+    .topbar {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+    .brand-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 0.1rem 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .nav-links a {
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: #f8fafc;
+      background: var(--surface);
+      border-color: var(--border);
+      text-decoration: none;
+    }
+    .nav-links a.active {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+      color: #f8fafc;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .stat-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .stat-chip strong { color: #f8fafc; font-family: var(--mono); }
+
+    /* Quick section tabs */
+    .section-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .section-tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .section-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.5);
+      font-weight: 600;
+    }
+
+    /* Explorer layout */
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    @media (min-width: 960px) {
+      .explorer-grid {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        align-items: start;
+      }
+      .detail-sticky {
+        position: sticky;
+        top: 68px;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 0.75rem 1rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      color: #f8fafc;
+    }
+    .panel-body {
+      padding: 0.9rem 1rem;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+    .search-input {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      font-family: var(--sans);
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    @media (max-width: 480px) {
+      .filter-row { grid-template-columns: 1fr; }
+    }
+    select {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 0.85rem;
+    }
+    .filter-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0;
+    }
+
+    /* Table */
+    .table-wrap {
+      max-height: 62vh;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+    }
+    table.opcode-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .opcode-table thead th {
+      position: sticky;
+      top: 0;
+      background: #162033;
+      color: var(--muted);
+      text-align: left;
+      padding: 0.5rem 0.55rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .opcode-table tbody tr {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      cursor: pointer;
+    }
+    .opcode-table tbody tr:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .opcode-table tbody tr.selected {
+      background: rgba(56, 189, 248, 0.18);
+    }
+    .opcode-table tbody tr.reserved {
+      background: rgba(248, 113, 113, 0.08);
+    }
+    .opcode-table td {
+      padding: 0.45rem 0.55rem;
+      vertical-align: middle;
+    }
+    .op-hex {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    tr.reserved .op-hex { color: var(--danger); }
+    .op-bytes {
+      font-family: var(--mono);
+      color: var(--muted);
+      text-align: center;
+      width: 48px;
+    }
+    .op-mnem {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .op-ops {
+      font-family: var(--mono);
+      color: #cbd5e1;
+      word-break: break-word;
+    }
+    .badge-res {
+      display: inline-block;
+      background: rgba(248, 113, 113, 0.2);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      font-size: 0.7rem;
+      padding: 0.05rem 0.35rem;
+      border-radius: 4px;
+      margin-left: 0.35rem;
+      font-family: var(--sans);
+    }
+
+    /* Detail Panel */
+    .detail-id-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .id-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+    }
+    .id-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .id-val {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 0.1rem;
+    }
+    .detail-section {
+      margin-bottom: 0.95rem;
+    }
+    .detail-section h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .detail-section p {
+      margin: 0 0 0.4rem;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+    }
+    .detail-section ol, .detail-section ul {
+      margin: 0.2rem 0 0.4rem;
+      padding-left: 1.25rem;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+    .detail-section li { margin-bottom: 0.2rem; }
+
+    .flow-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      margin-top: 0.45rem;
+      overflow-x: auto;
+    }
+    .code-block {
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: #34d399;
+      white-space: pre-wrap;
+      margin: 0.3rem 0;
+    }
+    .note-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      color: var(--warn);
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 4px;
+      padding: 0.15rem 0.45rem;
+      margin-bottom: 0.45rem;
+    }
+    .related-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .rel-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 5px;
+      padding: 0.25rem 0.55rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .rel-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .try-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      margin-top: 0.4rem;
+    }
+    .try-btn:hover {
+      background: #7dd3fc;
+      text-decoration: none;
+    }
+
+    /* Cards & diagrams for extra sections */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+    }
+    .info-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+    .info-card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 0.95rem;
+      color: #f8fafc;
+    }
+    .info-card p {
+      margin: 0 0 0.45rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .byte-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0.45rem 0;
+    }
+    .byte-cell {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.3rem 0.55rem;
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+    .byte-cell span {
+      display: block;
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    /* Addressing comparison */
+    .compare-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.75rem;
+    }
+    .cmp-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 0.45rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .cmp-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .cmp-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem;
+    }
+    .cmp-boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .mem-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    .mem-box.highlight {
+      border-color: var(--ok);
+      background: rgba(52, 211, 153, 0.12);
+    }
+    .mem-box small {
+      display: block;
+      font-family: var(--sans);
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+
+    .hidden { display: none !important; }
+
+    footer {
+      max-width: 1280px;
+      margin: 1rem auto 2rem;
+      padding: 0 1rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">V8051</span>
+        <span>8051 Opcode Explorer</span>
+      </div>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Trainer</a>
+        <a href="assembly.html">Assembly</a>
+        <a href="opcode.html" class="active">Opcodes</a>
+        <a href="guide.html">Programming Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Intel 8051 Interactive Opcode Explorer (00H–FFH)</h1>
+      <p>
+        Explore all 256 machine-code positions in plain English. Click any opcode to see what happens inside the CPU,
+        register/memory data flow, practical uses, and step-by-step assembly examples.
+      </p>
+      <div class="hero-stats">
+        <div class="stat-chip">Total Opcodes: <strong>256 (00H–FFH)</strong></div>
+        <div class="stat-chip">Reserved: <strong>A5H</strong></div>
+        <div class="stat-chip">Classic Timing: <strong>12-clock 8051</strong></div>
+      </div>
+    </section>
+
+    <div class="section-tabs" role="tablist" aria-label="Explorer sections">
+      <button class="section-tab active" data-tab="explorer" role="tab" aria-selected="true">Opcode Explorer (256)</button>
+      <button class="section-tab" data-tab="addressing" role="tab" aria-selected="false">Addressing Modes</button>
+      <button class="section-tab" data-tab="special" role="tab" aria-selected="false">Special Opcodes &amp; Notes</button>
+    </div>
+
+    <!-- TAB 1: OPCODE EXPLORER -->
+    <section id="tab-explorer" class="explorer-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Opcode Table (00H–FFH)</h2>
+          <span class="mono" style="font-size:0.78rem;color:var(--muted)" id="countLabel">256 shown</span>
+        </div>
+        <div class="panel-body">
+          <div class="controls">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search opcode (90H), mnemonic (MOVX), operand (@R0, DPTR), or topic (carry, stack, jump)..."
+              aria-label="Search opcodes"
+            />
+            <div class="filter-row">
+              <select id="categoryFilter" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+                <option value="Data Transfer">Data Transfer</option>
+                <option value="Arithmetic">Arithmetic</option>
+                <option value="Logical">Logical</option>
+                <option value="Branching">Branching</option>
+                <option value="Boolean and Bit Manipulation">Boolean and Bit Manipulation</option>
+                <option value="Stack and Subroutine">Stack and Subroutine</option>
+                <option value="Machine Control">Machine Control</option>
+                <option value="Reserved">Reserved</option>
+              </select>
+              <select id="modeFilter" aria-label="Filter by addressing mode">
+                <option value="all">All Addressing Modes</option>
+                <option value="Immediate">Immediate</option>
+                <option value="Direct">Direct</option>
+                <option value="Register">Register</option>
+                <option value="Register Indirect">Register Indirect</option>
+                <option value="Indexed">Indexed</option>
+                <option value="Bit Addressing">Bit Addressing</option>
+                <option value="Relative">Relative</option>
+                <option value="11-bit Page">11-bit Page</option>
+                <option value="16-bit Extended">16-bit Extended</option>
+                <option value="Inherent / Implied">Inherent / Implied</option>
+                <option value="Reserved">Reserved</option>
+              </select>
+            </div>
+            <div class="filter-meta">
+              <span>Tap a row to inspect CPU behavior</span>
+              <button type="button" id="resetFilters" class="btn-link">Reset filters</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="opcode-table">
+              <thead>
+                <tr>
+                  <th>Opcode</th>
+                  <th style="text-align:center;">Bytes</th>
+                  <th>Mnemonic</th>
+                  <th>Operands</th>
+                </tr>
+              </thead>
+              <tbody id="opcodeTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel detail-sticky" id="detailPanel">
+        <div class="panel-header">
+          <h2>Instruction Explanation</h2>
+          <span class="mono" style="font-size:0.78rem;color:var(--accent)" id="detailBadge">74H</span>
+        </div>
+        <div class="panel-body" id="detailBody"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ADDRESSING MODES -->
+    <section id="tab-addressing" class="hidden">
+      <div class="panel" style="margin-bottom:1rem;">
+        <div class="panel-header">
+          <h2>Interactive Comparison: 4 Ways to Load the Accumulator</h2>
+        </div>
+        <div class="panel-body">
+          <p style="margin-top:0;font-size:0.9rem;color:var(--muted);">
+            Assume <strong style="color:#f8fafc;">RAM address 25H contains 60H</strong> and <strong style="color:#f8fafc;">R0 = 25H</strong>.
+            Select an instruction below to see what the CPU actually reads:
+          </p>
+          <div class="compare-btns">
+            <button type="button" class="cmp-btn active" data-cmp="imm">MOV A, #25H</button>
+            <button type="button" class="cmp-btn" data-cmp="dir">MOV A, 25H</button>
+            <button type="button" class="cmp-btn" data-cmp="ind">MOV A, @R0</button>
+            <button type="button" class="cmp-btn" data-cmp="reg">MOV A, R0</button>
+          </div>
+          <div class="cmp-stage" id="cmpStage"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>All 8051 Addressing Modes</h2>
+        </div>
+        <div class="panel-body">
+          <div class="cards-grid">
+            <div class="info-card">
+              <h3>1. Immediate Addressing (<code>#data</code>)</h3>
+              <p>The constant value itself is stored directly inside the instruction bytes in code memory.</p>
+              <div class="flow-box">Code Memory (#25H) → A = 25H</div>
+            </div>
+            <div class="info-card">
+              <h3>2. Direct Addressing (<code>direct</code>)</h3>
+              <p>The instruction gives the internal RAM or SFR address (00H–FFH). The CPU reads the data stored at that address.</p>
+              <div class="flow-box">Addr 25H in RAM (60H) → A = 60H</div>
+            </div>
+            <div class="info-card">
+              <h3>3. Register Addressing (<code>R0–R7</code>)</h3>
+              <p>Uses one of the 8 registers in the currently selected register bank. Compact (1 byte) and fast.</p>
+              <div class="flow-box">Register R0 (25H) → A = 25H</div>
+            </div>
+            <div class="info-card">
+              <h3>4. Register Indirect (<code>@R0, @R1, @DPTR</code>)</h3>
+              <p>The register holds a memory address (a pointer), and the CPU accesses the location it points to.</p>
+              <div class="flow-box">R0 (25H) → RAM[25H] (60H) → A = 60H</div>
+            </div>
+            <div class="info-card">
+              <h3>5. Indexed Addressing (<code>@A+DPTR, @A+PC</code>)</h3>
+              <p>Used for reading lookup tables in code memory (<code>MOVC</code>) or computed jumps (<code>JMP @A+DPTR</code>).</p>
+              <div class="flow-box">CodeMem[Base + A] → A</div>
+            </div>
+            <div class="info-card">
+              <h3>6. Bit Addressing (<code>bit, C</code>)</h3>
+              <p>Addresses individual bits in bit-addressable RAM (20H–2FH) or bit-addressable SFRs (P0–P3, TCON, etc.).</p>
+              <div class="flow-box">SETB P1.0 → Sets bit 0 of Port 1 to 1</div>
+            </div>
+            <div class="info-card">
+              <h3>7. Relative Addressing (<code>rel</code>)</h3>
+              <p>Used by <code>SJMP</code>, <code>JC</code>, <code>JNZ</code>, <code>CJNE</code>, <code>DJNZ</code>. Signed 8-bit offset (-128 to +127) added to the <strong>next instruction's PC</strong>.</p>
+              <div class="flow-box">Target = (PC after instruction) + signed(rel)</div>
+            </div>
+            <div class="info-card">
+              <h3>8. 11-bit &amp; 16-bit Code Addressing</h3>
+              <p><code>AJMP/ACALL</code> use 11 bits inside the current 2 KB page. <code>LJMP/LCALL</code> supply the full 16-bit address (0000H–FFFFH).</p>
+              <div class="flow-box">AJMP: [PC15..11 | a10..a0]  |  LJMP: [a15..a0]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SPECIAL OPCODES -->
+    <section id="tab-special" class="hidden">
+      <div class="cards-grid">
+        <div class="info-card">
+          <h3>A5H — Reserved Opcode</h3>
+          <p><code>A5H</code> is intentionally unimplemented/reserved in the standard Intel 8051 instruction set. Do not use it in student programs; behavior varies across derivatives and simulators.</p>
+          <div class="byte-diagram">
+            <div class="byte-cell" style="border-color:var(--danger);color:var(--danger);">A5H<span>RESERVED</span></div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>85H — MOV direct, direct (Source First!)</h3>
+          <p>In assembly you write <code>MOV dst, src</code>, but in machine code the 8051 stores the <strong>source address before the destination address</strong>.</p>
+          <div class="code-block">MOV 30H, 20H   ; copy RAM[20H] into RAM[30H]</div>
+          <div class="byte-diagram">
+            <div class="byte-cell">85H<span>Opcode</span></div>
+            <div class="byte-cell" style="border-color:var(--ok);">20H<span>Source</span></div>
+            <div class="byte-cell" style="border-color:var(--accent);">30H<span>Dest</span></div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>90H — MOV DPTR, #immed16 (High Byte First)</h3>
+          <p><code>DPTR</code> is a 16-bit pointer made of <code>DPH</code> (high byte) and <code>DPL</code> (low byte). Machine code stores the high byte immediately after <code>90H</code>.</p>
+          <div class="code-block">MOV DPTR, #1234H   ; DPH=12H, DPL=34H</div>
+          <div class="byte-diagram">
+            <div class="byte-cell">90H<span>Opcode</span></div>
+            <div class="byte-cell" style="border-color:var(--accent);">12H<span>DPH (High)</span></div>
+            <div class="byte-cell" style="border-color:var(--ok);">34H<span>DPL (Low)</span></div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>AJMP &amp; ACALL (11-bit Page Addressing)</h3>
+          <p>The upper 3 bits of the 11-bit address (<code>a10–a8</code>) are packed into the opcode byte itself, and the lower 8 bits (<code>a7–a0</code>) are in byte 2. The target must lie inside the same 2 KB page as the <strong>next instruction</strong>.</p>
+          <div class="byte-diagram">
+            <div class="byte-cell">a10 a9 a8 | op<span>Byte 1</span></div>
+            <div class="byte-cell">a7..a0<span>Byte 2</span></div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>MOVC vs. MOVX</h3>
+          <p><strong>MOVC</strong> reads read-only <strong>Code (Program) Memory</strong> using <code>@A+DPTR</code> or <code>@A+PC</code> (lookup tables).</p>
+          <p><strong>MOVX</strong> reads/writes <strong>External Data Memory (XRAM)</strong> using <code>@DPTR</code> or <code>@R0/@R1</code>.</p>
+          <div class="flow-box">MOVC → Program ROM  |  MOVX → External RAM</div>
+        </div>
+
+        <div class="info-card">
+          <h3>Relative Branch Offset Calculation</h3>
+          <p>For <code>SJMP rel</code>, <code>JC rel</code>, <code>DJNZ</code>, etc., the CPU adds the signed 8-bit offset (<code>-128..+127</code>) to the address of the <strong>next instruction</strong>.</p>
+          <div class="flow-box">rel = Target_Addr − (Current_Addr + Instruction_Bytes)</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    V8051 Virtual 8051 Trainer &amp; Simulator — Standard Intel 8051 instruction reference.
+    Machine-cycle notes apply to the classic 12-clock 8051; derivatives may vary.
+    Emulator support in Assembly/Trainer modes is separate from this full instruction-set reference.
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Helper to build standard 256-entry 8051 opcode map (00H..FFH)
+      function buildOpcodes() {
+        const list = new Array(256);
+
+        function set(hex, mnem, ops, bytes, cycles, cat, mode, tags) {
+          const idx = parseInt(hex, 16);
+          list[idx] = {
+            hex: hex.toUpperCase().padStart(2, "0"),
+            mnem,
+            ops,
+            bytes,
+            cycles,
+            cat,
+            mode,
+            tags: tags || ""
+          };
+        }
+
+        // Row 0x
+        set("00", "NOP", "", 1, 1, "Machine Control", "Inherent / Implied", "delay timing idle");
+        set("01", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("02", "LJMP", "addr16", 3, 2, "Branching", "16-bit Extended", "jump long 64kb");
+        set("03", "RR", "A", 1, 1, "Logical", "Inherent / Implied", "rotate right no carry");
+        set("04", "INC", "A", 1, 1, "Arithmetic", "Register", "increment add 1 overflow");
+        set("05", "INC", "direct", 2, 1, "Arithmetic", "Direct", "increment add 1 memory");
+        set("06", "INC", "@R0", 1, 1, "Arithmetic", "Register Indirect", "increment pointer ram");
+        set("07", "INC", "@R1", 1, 1, "Arithmetic", "Register Indirect", "increment pointer ram");
+        for (let r = 0; r < 8; r++) set((0x08 + r).toString(16), "INC", "R" + r, 1, 1, "Arithmetic", "Register", "increment add 1");
+
+        // Row 1x
+        set("10", "JBC", "bit,rel", 3, 2, "Boolean and Bit Manipulation", "Bit Addressing", "jump bit clear test branch");
+        set("11", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("12", "LCALL", "addr16", 3, 2, "Stack and Subroutine", "16-bit Extended", "call subroutine stack long");
+        set("13", "RRC", "A", 1, 1, "Logical", "Inherent / Implied", "rotate right carry");
+        set("14", "DEC", "A", 1, 1, "Arithmetic", "Register", "decrement subtract 1 underflow");
+        set("15", "DEC", "direct", 2, 1, "Arithmetic", "Direct", "decrement subtract 1 memory");
+        set("16", "DEC", "@R0", 1, 1, "Arithmetic", "Register Indirect", "decrement pointer ram");
+        set("17", "DEC", "@R1", 1, 1, "Arithmetic", "Register Indirect", "decrement pointer ram");
+        for (let r = 0; r < 8; r++) set((0x18 + r).toString(16), "DEC", "R" + r, 1, 1, "Arithmetic", "Register", "decrement subtract 1");
+
+        // Row 2x
+        set("20", "JB", "bit,rel", 3, 2, "Boolean and Bit Manipulation", "Bit Addressing", "jump bit set test branch");
+        set("21", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("22", "RET", "", 1, 2, "Stack and Subroutine", "Inherent / Implied", "return subroutine stack pop pc");
+        set("23", "RL", "A", 1, 1, "Logical", "Inherent / Implied", "rotate left no carry");
+        set("24", "ADD", "A,#immed", 2, 1, "Arithmetic", "Immediate", "add carry overflow");
+        set("25", "ADD", "A,direct", 2, 1, "Arithmetic", "Direct", "add carry memory");
+        set("26", "ADD", "A,@R0", 1, 1, "Arithmetic", "Register Indirect", "add carry pointer");
+        set("27", "ADD", "A,@R1", 1, 1, "Arithmetic", "Register Indirect", "add carry pointer");
+        for (let r = 0; r < 8; r++) set((0x28 + r).toString(16), "ADD", "A,R" + r, 1, 1, "Arithmetic", "Register", "add carry");
+
+        // Row 3x
+        set("30", "JNB", "bit,rel", 3, 2, "Boolean and Bit Manipulation", "Bit Addressing", "jump bit not set zero branch");
+        set("31", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("32", "RETI", "", 1, 2, "Stack and Subroutine", "Inherent / Implied", "return interrupt stack pop pc");
+        set("33", "RLC", "A", 1, 1, "Logical", "Inherent / Implied", "rotate left carry");
+        set("34", "ADDC", "A,#immed", 2, 1, "Arithmetic", "Immediate", "add carry multi-byte");
+        set("35", "ADDC", "A,direct", 2, 1, "Arithmetic", "Direct", "add carry multi-byte memory");
+        set("36", "ADDC", "A,@R0", 1, 1, "Arithmetic", "Register Indirect", "add carry multi-byte pointer");
+        set("37", "ADDC", "A,@R1", 1, 1, "Arithmetic", "Register Indirect", "add carry multi-byte pointer");
+        for (let r = 0; r < 8; r++) set((0x38 + r).toString(16), "ADDC", "A,R" + r, 1, 1, "Arithmetic", "Register", "add carry multi-byte");
+
+        // Row 4x
+        set("40", "JC", "rel", 2, 2, "Branching", "Relative", "jump carry set branch");
+        set("41", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("42", "ORL", "direct,A", 2, 1, "Logical", "Direct", "or bitwise mask set bits");
+        set("43", "ORL", "direct,#immed", 3, 2, "Logical", "Immediate", "or bitwise mask set bits");
+        set("44", "ORL", "A,#immed", 2, 1, "Logical", "Immediate", "or bitwise mask set bits");
+        set("45", "ORL", "A,direct", 2, 1, "Logical", "Direct", "or bitwise mask set bits");
+        set("46", "ORL", "A,@R0", 1, 1, "Logical", "Register Indirect", "or bitwise pointer");
+        set("47", "ORL", "A,@R1", 1, 1, "Logical", "Register Indirect", "or bitwise pointer");
+        for (let r = 0; r < 8; r++) set((0x48 + r).toString(16), "ORL", "A,R" + r, 1, 1, "Logical", "Register", "or bitwise");
+
+        // Row 5x
+        set("50", "JNC", "rel", 2, 2, "Branching", "Relative", "jump no carry clear branch");
+        set("51", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("52", "ANL", "direct,A", 2, 1, "Logical", "Direct", "and bitwise mask clear bits");
+        set("53", "ANL", "direct,#immed", 3, 2, "Logical", "Immediate", "and bitwise mask clear bits");
+        set("54", "ANL", "A,#immed", 2, 1, "Logical", "Immediate", "and bitwise mask clear bits");
+        set("55", "ANL", "A,direct", 2, 1, "Logical", "Direct", "and bitwise mask clear bits");
+        set("56", "ANL", "A,@R0", 1, 1, "Logical", "Register Indirect", "and bitwise pointer");
+        set("57", "ANL", "A,@R1", 1, 1, "Logical", "Register Indirect", "and bitwise pointer");
+        for (let r = 0; r < 8; r++) set((0x58 + r).toString(16), "ANL", "A,R" + r, 1, 1, "Logical", "Register", "and bitwise");
+
+        // Row 6x
+        set("60", "JZ", "rel", 2, 2, "Branching", "Relative", "jump zero accumulator branch");
+        set("61", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("62", "XRL", "direct,A", 2, 1, "Logical", "Direct", "xor exclusive or toggle bits");
+        set("63", "XRL", "direct,#immed", 3, 2, "Logical", "Immediate", "xor exclusive or toggle bits");
+        set("64", "XRL", "A,#immed", 2, 1, "Logical", "Immediate", "xor exclusive or toggle bits");
+        set("65", "XRL", "A,direct", 2, 1, "Logical", "Direct", "xor exclusive or toggle bits");
+        set("66", "XRL", "A,@R0", 1, 1, "Logical", "Register Indirect", "xor bitwise pointer");
+        set("67", "XRL", "A,@R1", 1, 1, "Logical", "Register Indirect", "xor bitwise pointer");
+        for (let r = 0; r < 8; r++) set((0x68 + r).toString(16), "XRL", "A,R" + r, 1, 1, "Logical", "Register", "xor bitwise");
+
+        // Row 7x
+        set("70", "JNZ", "rel", 2, 2, "Branching", "Relative", "jump not zero accumulator branch");
+        set("71", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("72", "ORL", "C,bit", 2, 2, "Boolean and Bit Manipulation", "Bit Addressing", "or carry bit logic");
+        set("73", "JMP", "@A+DPTR", 1, 2, "Branching", "Indexed", "jump table computed dptr");
+        set("74", "MOV", "A,#immed", 2, 1, "Data Transfer", "Immediate", "load constant accumulator");
+        set("75", "MOV", "direct,#immed", 3, 2, "Data Transfer", "Immediate", "load constant memory sfr");
+        set("76", "MOV", "@R0,#immed", 2, 1, "Data Transfer", "Immediate", "load constant pointer ram");
+        set("77", "MOV", "@R1,#immed", 2, 1, "Data Transfer", "Immediate", "load constant pointer ram");
+        for (let r = 0; r < 8; r++) set((0x78 + r).toString(16), "MOV", "R" + r + ",#immed", 2, 1, "Data Transfer", "Immediate", "load constant register");
+
+        // Row 8x
+        set("80", "SJMP", "rel", 2, 2, "Branching", "Relative", "short jump relative branch");
+        set("81", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("82", "ANL", "C,bit", 2, 2, "Boolean and Bit Manipulation", "Bit Addressing", "and carry bit logic");
+        set("83", "MOVC", "A,@A+PC", 1, 2, "Data Transfer", "Indexed", "code memory rom lookup table pc");
+        set("84", "DIV", "AB", 1, 4, "Arithmetic", "Inherent / Implied", "divide quotient remainder b a");
+        set("85", "MOV", "direct,direct", 3, 2, "Data Transfer", "Direct", "copy memory source first special");
+        set("86", "MOV", "direct,@R0", 2, 2, "Data Transfer", "Register Indirect", "copy pointer ram");
+        set("87", "MOV", "direct,@R1", 2, 2, "Data Transfer", "Register Indirect", "copy pointer ram");
+        for (let r = 0; r < 8; r++) set((0x88 + r).toString(16), "MOV", "direct,R" + r, 2, 2, "Data Transfer", "Direct", "store register memory");
+
+        // Row 9x
+        set("90", "MOV", "DPTR,#immed16", 3, 2, "Data Transfer", "Immediate", "dptr dph dpl 16-bit pointer high byte first");
+        set("91", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("92", "MOV", "bit,C", 2, 2, "Boolean and Bit Manipulation", "Bit Addressing", "copy carry to bit");
+        set("93", "MOVC", "A,@A+DPTR", 1, 2, "Data Transfer", "Indexed", "code memory rom lookup table dptr");
+        set("94", "SUBB", "A,#immed", 2, 1, "Arithmetic", "Immediate", "subtract borrow carry");
+        set("95", "SUBB", "A,direct", 2, 1, "Arithmetic", "Direct", "subtract borrow carry memory");
+        set("96", "SUBB", "A,@R0", 1, 1, "Arithmetic", "Register Indirect", "subtract borrow carry pointer");
+        set("97", "SUBB", "A,@R1", 1, 1, "Arithmetic", "Register Indirect", "subtract borrow carry pointer");
+        for (let r = 0; r < 8; r++) set((0x98 + r).toString(16), "SUBB", "A,R" + r, 1, 1, "Arithmetic", "Register", "subtract borrow carry");
+
+        // Row Ax
+        set("A0", "ORL", "C,/bit", 2, 2, "Boolean and Bit Manipulation", "Bit Addressing", "or carry inverted bit");
+        set("A1", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("A2", "MOV", "C,bit", 2, 1, "Boolean and Bit Manipulation", "Bit Addressing", "copy bit to carry");
+        set("A3", "INC", "DPTR", 1, 2, "Arithmetic", "Register", "increment 16-bit dptr dph dpl");
+        set("A4", "MUL", "AB", 1, 4, "Arithmetic", "Inherent / Implied", "multiply 16-bit result b a");
+        set("A5", "RESERVED", "", 1, 0, "Reserved", "Reserved", "illegal undefined unimplemented");
+        set("A6", "MOV", "@R0,direct", 2, 2, "Data Transfer", "Register Indirect", "copy memory to pointer");
+        set("A7", "MOV", "@R1,direct", 2, 2, "Data Transfer", "Register Indirect", "copy memory to pointer");
+        for (let r = 0; r < 8; r++) set((0xA8 + r).toString(16), "MOV", "R" + r + ",direct", 2, 2, "Data Transfer", "Direct", "load register from memory");
+
+        // Row Bx
+        set("B0", "ANL", "C,/bit", 2, 2, "Boolean and Bit Manipulation", "Bit Addressing", "and carry inverted bit");
+        set("B1", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("B2", "CPL", "bit", 2, 1, "Boolean and Bit Manipulation", "Bit Addressing", "complement toggle invert bit");
+        set("B3", "CPL", "C", 1, 1, "Boolean and Bit Manipulation", "Bit Addressing", "complement toggle invert carry");
+        set("B4", "CJNE", "A,#immed,rel", 3, 2, "Branching", "Relative", "compare jump not equal carry");
+        set("B5", "CJNE", "A,direct,rel", 3, 2, "Branching", "Relative", "compare jump not equal carry memory");
+        set("B6", "CJNE", "@R0,#immed,rel", 3, 2, "Branching", "Relative", "compare jump not equal carry pointer");
+        set("B7", "CJNE", "@R1,#immed,rel", 3, 2, "Branching", "Relative", "compare jump not equal carry pointer");
+        for (let r = 0; r < 8; r++) set((0xB8 + r).toString(16), "CJNE", "R" + r + ",#immed,rel", 3, 2, "Branching", "Relative", "compare jump not equal carry");
+
+        // Row Cx
+        set("C0", "PUSH", "direct", 2, 2, "Stack and Subroutine", "Direct", "stack sp increment save");
+        set("C1", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("C2", "CLR", "bit", 2, 1, "Boolean and Bit Manipulation", "Bit Addressing", "clear reset zero bit");
+        set("C3", "CLR", "C", 1, 1, "Boolean and Bit Manipulation", "Bit Addressing", "clear reset zero carry");
+        set("C4", "SWAP", "A", 1, 1, "Logical", "Inherent / Implied", "swap nibbles bcd high low");
+        set("C5", "XCH", "A,direct", 2, 1, "Data Transfer", "Direct", "exchange swap accumulator memory");
+        set("C6", "XCH", "A,@R0", 1, 1, "Data Transfer", "Register Indirect", "exchange swap pointer");
+        set("C7", "XCH", "A,@R1", 1, 1, "Data Transfer", "Register Indirect", "exchange swap pointer");
+        for (let r = 0; r < 8; r++) set((0xC8 + r).toString(16), "XCH", "A,R" + r, 1, 1, "Data Transfer", "Register", "exchange swap register");
+
+        // Row Dx
+        set("D0", "POP", "direct", 2, 2, "Stack and Subroutine", "Direct", "stack sp decrement restore");
+        set("D1", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("D2", "SETB", "bit", 2, 1, "Boolean and Bit Manipulation", "Bit Addressing", "set 1 bit");
+        set("D3", "SETB", "C", 1, 1, "Boolean and Bit Manipulation", "Bit Addressing", "set 1 carry");
+        set("D4", "DA", "A", 1, 1, "Arithmetic", "Inherent / Implied", "decimal adjust bcd");
+        set("D5", "DJNZ", "direct,rel", 3, 2, "Branching", "Relative", "decrement jump not zero loop");
+        set("D6", "XCHD", "A,@R0", 1, 1, "Data Transfer", "Register Indirect", "exchange low nibble digit");
+        set("D7", "XCHD", "A,@R1", 1, 1, "Data Transfer", "Register Indirect", "exchange low nibble digit");
+        for (let r = 0; r < 8; r++) set((0xD8 + r).toString(16), "DJNZ", "R" + r + ",rel", 2, 2, "Branching", "Relative", "decrement jump not zero loop");
+
+        // Row Ex
+        set("E0", "MOVX", "A,@DPTR", 1, 2, "Data Transfer", "Register Indirect", "external ram xram memory dptr");
+        set("E1", "AJMP", "addr11", 2, 2, "Branching", "11-bit Page", "jump page 2kb");
+        set("E2", "MOVX", "A,@R0", 1, 2, "Data Transfer", "Register Indirect", "external ram xram memory pointer");
+        set("E3", "MOVX", "A,@R1", 1, 2, "Data Transfer", "Register Indirect", "external ram xram memory pointer");
+        set("E4", "CLR", "A", 1, 1, "Logical", "Inherent / Implied", "clear zero accumulator");
+        set("E5", "MOV", "A,direct", 2, 1, "Data Transfer", "Direct", "load accumulator memory");
+        set("E6", "MOV", "A,@R0", 1, 1, "Data Transfer", "Register Indirect", "load accumulator pointer ram");
+        set("E7", "MOV", "A,@R1", 1, 1, "Data Transfer", "Register Indirect", "load accumulator pointer ram");
+        for (let r = 0; r < 8; r++) set((0xE8 + r).toString(16), "MOV", "A,R" + r, 1, 1, "Data Transfer", "Register", "copy register accumulator");
+
+        // Row Fx
+        set("F0", "MOVX", "@DPTR,A", 1, 2, "Data Transfer", "Register Indirect", "external ram xram write dptr");
+        set("F1", "ACALL", "addr11", 2, 2, "Stack and Subroutine", "11-bit Page", "call subroutine stack page");
+        set("F2", "MOVX", "@R0,A", 1, 2, "Data Transfer", "Register Indirect", "external ram xram write pointer");
+        set("F3", "MOVX", "@R1,A", 1, 2, "Data Transfer", "Register Indirect", "external ram xram write pointer");
+        set("F4", "CPL", "A", 1, 1, "Logical", "Inherent / Implied", "complement invert ones accumulator");
+        set("F5", "MOV", "direct,A", 2, 1, "Data Transfer", "Direct", "store accumulator memory");
+        set("F6", "MOV", "@R0,A", 1, 1, "Data Transfer", "Register Indirect", "store accumulator pointer ram");
+        set("F7", "MOV", "@R1,A", 1, 1, "Data Transfer", "Register Indirect", "store accumulator pointer ram");
+        for (let r = 0; r < 8; r++) set((0xF8 + r).toString(16), "MOV", "R" + r + ",A", 1, 1, "Data Transfer", "Register", "copy accumulator register");
+
+        return list;
+      }
+
+      const OPCODES = buildOpcodes();
+
+      // Rich explanation generator for every instruction family
+      function getExplanation(op) {
+        const { hex, mnem, ops } = op;
+        const info = {
+          does: "",
+          steps: [],
+          flow: "",
+          why: "",
+          example: "",
+          walkthrough: [],
+          related: [],
+          note: ""
+        };
+
+        switch (mnem) {
+          case "RESERVED":
+            info.does = "A5H is a reserved opcode in the standard Intel 8051 architecture. It does not perform a defined instruction.";
+            info.steps = [
+              "Do not place A5H in assembly source programs.",
+              "If a CPU encounters A5H due to a bad jump or corrupted code memory, behavior is unspecified and varies by chip derivative."
+            ];
+            info.flow = "Code Memory (A5H) → [Undefined / Reserved]";
+            info.why = "Knowing reserved opcodes helps when reading raw hex dumps or debugging runaway Program Counter crashes.";
+            info.example = "NOP   ; Use 00H when you need a valid no-operation byte";
+            info.walkthrough = ["00H (NOP) is safe and consumes 1 byte / 1 machine cycle on classic 12-clock 8051."];
+            info.related = ["00"];
+            info.note = "Original table status: RESERVED";
+            break;
+
+          case "NOP":
+            info.does = "Does nothing except advance the Program Counter by 1 and consume 1 machine cycle.";
+            info.steps = ["CPU fetches 00H from code memory.", "No registers, RAM, or flags change.", "PC increments by 1."];
+            info.flow = "PC → PC + 1  (No data movement)";
+            info.why = "Used for tiny software timing delays, padding alignment, or placeholder bytes during debugging.";
+            info.example = "NOP\nNOP";
+            info.walkthrough = ["On a classic 12-clock 8051 at 12 MHz, each NOP takes 1 microsecond."];
+            info.related = ["80", "01", "02"];
+            break;
+
+          case "MOV":
+            if (hex === "90") {
+              info.does = "Loads a 16-bit constant into the Data Pointer (DPTR = DPH:DPL).";
+              info.steps = [
+                "CPU reads opcode 90H.",
+                "Reads byte 2 (high byte) and places it into DPH.",
+                "Reads byte 3 (low byte) and places it into DPL."
+              ];
+              info.flow = "Code Memory (#1234H) → DPH=12H, DPL=34H";
+              info.why = "Sets up DPTR before reading lookup tables (MOVC) or accessing external RAM (MOVX).";
+              info.example = "MOV DPTR, #1234H";
+              info.walkthrough = ["Machine code: 90 12 34 (high byte stored first).", "After execution: DPH = 12H, DPL = 34H."];
+              info.related = ["93", "E0", "F0", "A3"];
+              info.note = "High byte stored before low byte in machine code.";
+            } else if (hex === "85") {
+              info.does = "Copies the byte stored at a source direct address into a destination direct address.";
+              info.steps = [
+                "Assembly writes destination first (MOV dst, src).",
+                "In machine code, the source address byte comes before the destination address byte.",
+                "CPU reads RAM[src] and writes it into RAM[dst]."
+              ];
+              info.flow = "RAM[src] → RAM[dst]";
+              info.why = "Copies data directly between two internal RAM or SFR addresses without overwriting the Accumulator.";
+              info.example = "MOV 30H, 20H";
+              info.walkthrough = ["Machine code: 85 20 30 (source 20H first!).", "If RAM[20H] = 5AH, then RAM[30H] becomes 5AH."];
+              info.related = ["E5", "F5", "C5", "75"];
+              info.note = "Special encoding: source address precedes destination address.";
+            } else if (ops.includes("#immed")) {
+              info.does = `Loads an immediate constant value directly into ${ops.split(",")[0]}.`;
+              info.steps = [
+                "CPU reads the immediate byte from code memory.",
+                `Writes that exact constant into ${ops.split(",")[0]}.`,
+                "Does not touch any address other than the destination."
+              ];
+              info.flow = `Code Memory (#immed) → ${ops.split(",")[0]}`;
+              info.why = "Initializes registers, counters, or memory locations with known starting constants.";
+              info.example = `MOV ${ops.replace("#immed", "#25H")}`;
+              info.walkthrough = [`If ${ops.split(",")[0]} previously held 00H, it now holds 25H.`];
+              info.related = ["74", "75", "90", "E5"];
+            } else if (ops.includes("@R")) {
+              info.does = "Copies a byte using R0 or R1 as a pointer to internal RAM (indirect addressing).";
+              info.steps = [
+                "CPU reads the 8-bit address stored inside R0 or R1.",
+                "Accesses internal RAM at that address.",
+                "Transfers the byte between that RAM cell and the other operand."
+              ];
+              info.flow = ops.startsWith("A,") || ops.startsWith("direct,")
+                ? "R0/R1 (addr) → RAM[addr] → Destination"
+                : "Source → RAM[R0/R1]";
+              info.why = "Essential for loops over arrays or buffers in internal RAM where the address changes each iteration.";
+              info.example = `MOV R0, #25H\nMOV ${ops.replace("direct", "30H")}`;
+              info.walkthrough = ["If R0 = 25H and RAM[25H] = 60H, indirect access reads or writes address 25H (not R0 itself)."];
+              info.related = ["E5", "E6", "F6", "E0", "93"];
+            } else {
+              info.does = `Copies a byte from ${ops.split(",")[1]} into ${ops.split(",")[0]}. The source value stays unchanged.`;
+              info.steps = [
+                `CPU reads the value from ${ops.split(",")[1]}.`,
+                `Writes a copy into ${ops.split(",")[0]}.`,
+                "Flags (CY, AC, OV) are unaffected."
+              ];
+              info.flow = `${ops.split(",")[1]} → ${ops.split(",")[0]}`;
+              info.why = "The core everyday instruction for transferring data between A, registers, internal RAM, and SFRs.";
+              info.example = `MOV ${ops.replace("direct", "30H")}`;
+              info.walkthrough = ["Remember: MOV copies a value; it does not erase the source."];
+              info.related = ["74", "85", "E0", "93", "C5"];
+            }
+            break;
+
+          case "MOVX":
+            info.does = "Transfers a byte between the Accumulator (A) and External Data Memory (XRAM).";
+            info.steps = [
+              "CPU places the address from DPTR (16-bit) or R0/R1 (8-bit) on the external address bus.",
+              "Asserts /RD (read) or /WR (write) control signal.",
+              "Transfers 8-bit data to or from A."
+            ];
+            info.flow = ops.startsWith("A,") ? "External RAM[ptr] → A" : "A → External RAM[ptr]";
+            info.why = "Used whenever your data lives in external RAM chips or memory-mapped peripherals outside the 8051's internal RAM.";
+            info.example = ops.includes("DPTR")
+              ? `MOV DPTR, #2000H\nMOVX ${ops}`
+              : `MOV R0, #40H\nMOVX ${ops}`;
+            info.walkthrough = ["Unlike MOVC (program ROM), MOVX accesses external data memory and supports both reading and writing."];
+            info.related = ["E0", "F0", "93", "83", "90"];
+            break;
+
+          case "MOVC":
+            info.does = "Reads a constant byte from Code (Program) Memory into the Accumulator using indexed addressing.";
+            info.steps = [
+              `Adds A (unsigned offset) to ${ops.includes("DPTR") ? "DPTR" : "PC (next instruction)"}.`,
+              "Fetches the byte at that 16-bit address from Program ROM.",
+              "Stores the byte in A."
+            ];
+            info.flow = ops.includes("DPTR") ? "Code ROM[DPTR + A] → A" : "Code ROM[PC + A] → A";
+            info.why = "Ideal for 7-segment display patterns, ASCII strings, sine tables, and any read-only lookup table stored in Flash/ROM.";
+            info.example = ops.includes("DPTR")
+              ? "MOV DPTR, #TABLE\nMOV A, #02H\nMOVC A, @A+DPTR"
+              : "MOV A, #01H\nMOVC A, @A+PC";
+            info.walkthrough = ["MOVC is read-only and targets Program Memory; MOVX is read/write and targets External Data Memory."];
+            info.related = ["93", "83", "E0", "F0", "73"];
+            break;
+
+          case "ADD":
+            info.does = "Adds the source byte to the Accumulator (A) and stores the 8-bit sum in A.";
+            info.steps = [
+              `Reads source (${ops.split(",")[1]}).`,
+              "Computes A + source.",
+              "Stores low 8 bits in A; sets CY if sum > FFH, AC if lower nibble overflows, OV on signed overflow."
+            ];
+            info.flow = `A + ${ops.split(",")[1]} → A  (updates CY, AC, OV)`;
+            info.why = "Performs basic 8-bit unsigned or signed addition.";
+            info.example = `MOV A, #0F0H\nADD ${ops.replace("#immed", "#20H").replace("direct", "30H")}`;
+            info.walkthrough = ["Example: F0H + 20H = 110H → A = 10H, CY = 1 (carry out)."];
+            info.related = ["34", "24", "94", "04", "D4"];
+            break;
+
+          case "ADDC":
+            info.does = "Adds the source byte AND the Carry flag (CY) to the Accumulator (A).";
+            info.steps = [
+              `Reads source (${ops.split(",")[1]}) and current Carry flag (0 or 1).`,
+              "Computes A + source + CY.",
+              "Stores result in A and updates CY, AC, OV."
+            ];
+            info.flow = `A + ${ops.split(",")[1]} + CY → A`;
+            info.why = "Required for multi-byte (16-bit, 24-bit, 32-bit) addition so the carry from the lower byte flows into the upper byte.";
+            info.example = "ADD A, R0    ; low byte\nADDC A, R1   ; high byte with carry";
+            info.walkthrough = ["If the previous ADD set CY=1, ADDC automatically adds that +1 into the next higher byte."];
+            info.related = ["24", "34", "94", "C3"];
+            break;
+
+          case "SUBB":
+            info.does = "Subtracts the source byte AND the Carry flag (used as borrow) from the Accumulator.";
+            info.steps = [
+              "Clear CY first (CLR C) for a standalone subtraction.",
+              "Computes A - source - CY.",
+              "Stores result in A; sets CY = 1 if a borrow occurred (result negative)."
+            ];
+            info.flow = `A - ${ops.split(",")[1]} - CY → A  (CY = borrow)`;
+            info.why = "Supports both 8-bit and multi-byte subtraction using Carry as the borrow bit.";
+            info.example = "CLR C\nMOV A, #50H\nSUBB A, #20H";
+            info.walkthrough = ["With CY=0: 50H - 20H = 30H, CY=0 (no borrow)."];
+            info.related = ["94", "24", "34", "C3"];
+            break;
+
+          case "INC":
+            info.does = ops === "DPTR"
+              ? "Adds 1 to the 16-bit Data Pointer (DPTR). Rolls over from FFFFH to 0000H."
+              : `Adds 1 to ${ops}. Rolls over from FFH to 00H (overflow). Flags are NOT affected.`;
+            info.steps = [
+              `Reads current value of ${ops}.`,
+              "Adds 1.",
+              `Writes result back to ${ops}.`
+            ];
+            info.flow = `${ops} + 1 → ${ops}`;
+            info.why = "Used for loop counters, array pointers, and stepping through lookup tables.";
+            info.example = ops === "DPTR" ? "MOV DPTR, #00FFH\nINC DPTR   ; becomes 0100H" : `MOV A, #0FFH\nINC A      ; wraps to 00H`;
+            info.walkthrough = ops === "DPTR"
+              ? ["00FFH + 1 = 0100H (DPH becomes 01H, DPL becomes 00H)."]
+              : ["When an 8-bit value is FFH, adding 1 wraps it around to 00H."];
+            info.related = ["04", "14", "A3", "24"];
+            break;
+
+          case "DEC":
+            info.does = `Subtracts 1 from ${ops}. Wraps from 00H to FFH (underflow). Flags are NOT affected.`;
+            info.steps = [`Reads current value of ${ops}.`, "Subtracts 1.", `Writes result back to ${ops}.`];
+            info.flow = `${ops} - 1 → ${ops}`;
+            info.why = "Useful for countdown loops and moving pointers backward.";
+            info.example = `MOV A, #00H\nDEC A   ; wraps to FFH`;
+            info.walkthrough = ["00H - 1 wraps around to FFH in 8-bit arithmetic."];
+            info.related = ["14", "04", "D8", "94"];
+            break;
+
+          case "MUL":
+            info.does = "Multiplies unsigned 8-bit values in A and B. The 16-bit product is stored in B (high byte) and A (low byte).";
+            info.steps = [
+              "Computes A × B (0 to 65,025).",
+              "High byte goes to B; low byte goes to A.",
+              "CY is always cleared; OV is set if product > FFH (B ≠ 0)."
+            ];
+            info.flow = "A × B → B (high) : A (low)";
+            info.why = "Fast hardware 8×8 multiplication without writing a software shift-and-add loop.";
+            info.example = "MOV A, #10H\nMOV B, #20H\nMUL AB";
+            info.walkthrough = ["10H × 20H = 0200H → B = 02H, A = 00H, OV = 1, CY = 0."];
+            info.related = ["84", "A4", "24"];
+            break;
+
+          case "DIV":
+            info.does = "Divides unsigned 8-bit A by B. Quotient goes to A; remainder goes to B.";
+            info.steps = [
+              "Computes A ÷ B.",
+              "Quotient stored in A; remainder stored in B.",
+              "If B = 00H (division by zero), OV is set to 1 and A/B results are undefined."
+            ];
+            info.flow = "A ÷ B → A (quotient), B (remainder)";
+            info.why = "Useful for scaling sensor values and splitting numbers into decimal digits (÷10).";
+            info.example = "MOV A, #19\nMOV B, #5\nDIV AB";
+            info.walkthrough = ["19 ÷ 5 = 3 remainder 4 → A = 03H, B = 04H, OV = 0, CY = 0."];
+            info.related = ["A4", "84", "D4"];
+            break;
+
+          case "DA":
+            info.does = "Adjusts the Accumulator after adding two packed BCD numbers so the result stays valid BCD (digits 0–9).";
+            info.steps = ["If low nibble > 9 or AC=1, adds 06H.", "If high nibble > 9 or CY=1, adds 60H and sets CY=1."];
+            info.flow = "Binary sum in A → Packed BCD in A";
+            info.why = "Essential for digital clocks, counters, and 7-segment displays using Binary-Coded Decimal.";
+            info.example = "MOV A, #29H\nADD A, #15H   ; A=3EH\nDA A          ; A=44H (BCD 29+15=44)";
+            info.walkthrough = ["Without DA A, 29H+15H=3EH (invalid BCD digit E). DA A adjusts it to 44H."];
+            info.related = ["24", "34", "C4"];
+            break;
+
+          case "ANL":
+          case "ORL":
+          case "XRL": {
+            const sym = mnem === "ANL" ? "&" : mnem === "ORL" ? "|" : "^";
+            const purpose = mnem === "ANL" ? "clear (mask off) selected bits" : mnem === "ORL" ? "set selected bits to 1" : "toggle (flip) selected bits";
+            info.does = `Performs bitwise ${mnem === "ANL" ? "AND" : mnem === "ORL" ? "OR" : "XOR"} between ${ops.replace(",", " and ")}.`;
+            info.steps = ["Matches each bit position independently (bit 0 with bit 0, ..., bit 7 with bit 7).", "Stores the result in the first operand."];
+            info.flow = `${ops.split(",")[0]} ${sym} ${ops.split(",")[1]} → ${ops.split(",")[0]}`;
+            info.why = `Used to ${purpose} in registers, flags, and I/O ports without disturbing other bits.`;
+            const exVal = mnem === "ANL" ? "#0FH" : mnem === "ORL" ? "#80H" : "#0FFH";
+            info.example = ops.includes("C,")
+              ? `${mnem} ${ops.replace("bit", "P1.0")}`
+              : `MOV A, #0A5H   ; 1010 0101b\n${mnem} A, ${exVal}`;
+            info.walkthrough = [
+              mnem === "ANL"
+                ? "1010 0101b AND 0000 1111b = 0000 0101b (keeps lower nibble, clears upper)."
+                : mnem === "ORL"
+                ? "1010 0101b OR 1000 0000b = 1010 0101b (forces bit 7 to 1)."
+                : "1010 0101b XOR 1111 1111b = 0101 1010b (inverts every bit)."
+            ];
+            info.related = ["54", "44", "64", "F4"];
+            break;
+          }
+
+          case "RL":
+          case "RR":
+          case "RLC":
+          case "RRC": {
+            const left = mnem.startsWith("R L") || mnem.startsWith("RL");
+            const thruC = mnem.endsWith("C");
+            info.does = `Rotates all bits of A one position ${left ? "left" : "right"} ${thruC ? "THROUGH the Carry flag (9-bit ring)" : "WITHOUT Carry (8-bit ring)"}.`;
+            info.steps = thruC
+              ? [left ? "A.7 → CY, CY → A.0, all other bits shift left." : "A.0 → CY, CY → A.7, all other bits shift right."]
+              : [left ? "A.7 wraps around directly to A.0." : "A.0 wraps around directly to A.7."];
+            info.flow = thruC
+              ? (left ? "CY ← A7 ← ... ← A0 ← CY" : "CY → A7 → ... → A0 → CY")
+              : (left ? "A7 → A0  (shifts left)" : "A0 → A7  (shifts right)");
+            info.why = thruC ? "Used for multi-byte shifts, serial bit-banging, and bit-by-bit multiplication/division." : "Rotates LED patterns or rearranges bit fields inside A without touching CY.";
+            info.example = `MOV A, #81H\n${mnem} A`;
+            info.walkthrough = [thruC ? "Carry participates as the 9th bit in the rotation." : "Carry flag is completely unaffected."];
+            info.related = ["23", "03", "33", "13", "C4"];
+            break;
+          }
+
+          case "SWAP":
+            info.does = "Swaps the upper 4 bits (bits 7–4) and lower 4 bits (bits 3–0) of the Accumulator.";
+            info.steps = ["High nibble moves to low nibble.", "Low nibble moves to high nibble."];
+            info.flow = "A[7..4] ↔ A[3..0]";
+            info.why = "Handy for separating packed BCD digits or formatting hex bytes for display.";
+            info.example = "MOV A, #3AH\nSWAP A   ; A becomes A3H";
+            info.walkthrough = ["Before: 3AH (0011 1010b). After: A3H (1010 0011b)."];
+            info.related = ["D6", "23", "03", "D4"];
+            break;
+
+          case "XCH":
+          case "XCHD":
+            info.does = mnem === "XCH"
+              ? `Swaps the full 8-bit contents of A with ${ops.split(",")[1]}.`
+              : `Swaps only the lower 4-bit nibble of A with the lower nibble of ${ops.split(",")[1]}.`;
+            info.steps = ["Both operands exchange values simultaneously without needing a temporary register."];
+            info.flow = mnem === "XCH" ? `A ↔ ${ops.split(",")[1]}` : `A[3..0] ↔ ${ops.split(",")[1]}[3..0]`;
+            info.why = "Saves instructions when swapping values in place.";
+            info.example = `${mnem} ${ops.replace("direct", "30H")}`;
+            info.walkthrough = ["Neither value is lost; they simply trade places."];
+            info.related = ["C5", "D6", "E5", "F5"];
+            break;
+
+          case "CLR":
+          case "SETB":
+          case "CPL":
+            info.does = mnem === "CLR" ? `Sets ${ops} to 0.` : mnem === "SETB" ? `Sets ${ops} to 1.` : `Inverts (toggles) ${ops}.`;
+            info.steps = [`Directly modifies ${ops} without affecting other bits.`];
+            info.flow = mnem === "CLR" ? `0 → ${ops}` : mnem === "SETB" ? `1 → ${ops}` : `NOT(${ops}) → ${ops}`;
+            info.why = "Controls individual I/O pins (LEDs, relays, control lines), Carry flag, or status bits cleanly.";
+            info.example = `${mnem} ${ops.replace("bit", "P1.0")}`;
+            info.walkthrough = [ops === "A" ? "Clears/inverts all 8 bits of the Accumulator." : "Only the targeted bit changes."];
+            info.related = ["C2", "D2", "B2", "C3", "D3", "B3"];
+            break;
+
+          case "SJMP":
+            info.does = "Unconditionally jumps to a nearby address using an 8-bit signed relative offset (-128 to +127 bytes).";
+            info.steps = ["Reads signed offset byte.", "Adds it to the PC of the next instruction."];
+            info.flow = "PC ← (PC + 2) + signed(rel)";
+            info.why = "Compact (2 bytes) and position-independent for short loops and branches.";
+            info.example = "LOOP:\n  CPL P1.0\n  SJMP LOOP";
+            info.walkthrough = ["Offset is always calculated from the address of the NEXT instruction."];
+            info.related = ["80", "01", "02", "73"];
+            break;
+
+          case "AJMP":
+          case "ACALL":
+            info.does = `${mnem === "AJMP" ? "Jumps to" : "Calls a subroutine at"} an 11-bit address within the same 2 KB page as the next instruction.`;
+            info.steps = [
+              mnem === "ACALL" ? "Pushes return PC (2 bytes) onto the stack (SP+1, SP+2)." : "Uses 3 bits from opcode + 8 bits from byte 2.",
+              "Replaces lower 11 bits of PC; upper 5 bits stay unchanged."
+            ];
+            info.flow = "PC[10..0] ← addr11  (same 2 KB page)";
+            info.why = "Saves 1 byte compared to LJMP/LCALL when the target is nearby.";
+            info.example = `${mnem} TARGET`;
+            info.walkthrough = ["Target must share the same upper 5 address bits (same 2 KB page) as the next instruction."];
+            info.related = ["01", "02", "11", "12", "80"];
+            break;
+
+          case "LJMP":
+          case "LCALL":
+            info.does = `${mnem === "LJMP" ? "Jumps to" : "Calls a subroutine at"} any 16-bit address anywhere in the 64 KB code space.`;
+            info.steps = [
+              mnem === "LCALL" ? "Pushes 16-bit return address onto stack (DPL/low byte first, then high byte)." : "Reads 16-bit destination address (high byte first).",
+              "Loads PC with the full 16-bit target."
+            ];
+            info.flow = "PC ← addr16  (0000H–FFFFH)";
+            info.why = "Has no 2 KB page restriction; works for jumping or calling anywhere in memory.";
+            info.example = `${mnem} 0200H`;
+            info.walkthrough = ["3-byte instruction: opcode + high address byte + low address byte."];
+            info.related = ["02", "01", "12", "11", "22"];
+            break;
+
+          case "JMP":
+            info.does = "Jumps to the address formed by adding unsigned A to DPTR.";
+            info.steps = ["Computes DPTR + A.", "Loads the 16-bit result into PC."];
+            info.flow = "PC ← DPTR + A";
+            info.why = "Used to build fast jump tables (switch-case dispatchers) in assembly.";
+            info.example = "MOV DPTR, #JTABLE\nMOV A, #02H\nJMP @A+DPTR";
+            info.walkthrough = ["Because AJMP/SJMP are 2 bytes each, multiplying index by 2 selects the right branch entry."];
+            info.related = ["73", "93", "80", "02"];
+            break;
+
+          case "RET":
+          case "RETI":
+            info.does = mnem === "RET"
+              ? "Returns from a subroutine by popping the 16-bit return address from the stack into PC."
+              : "Returns from an Interrupt Service Routine (ISR), popping PC and restoring interrupt priority logic.";
+            info.steps = ["PCH ← RAM[SP]; SP ← SP - 1.", "PCL ← RAM[SP]; SP ← SP - 1."];
+            info.flow = "Stack[SP] → PC  (SP ← SP - 2)";
+            info.why = mnem === "RET" ? "Ends every subroutine called with ACALL/LCALL." : "Required at the end of every interrupt handler so future interrupts of the same priority can fire.";
+            info.example = `SUB:\n  MOV A, #55H\n  ${mnem}`;
+            info.walkthrough = ["Stack must be balanced (matching PUSH/POP) before executing RET/RETI."];
+            info.related = ["22", "32", "11", "12", "C0", "D0"];
+            break;
+
+          case "JC":
+          case "JNC":
+          case "JZ":
+          case "JNZ":
+            info.does = `Conditional relative branch: jumps if ${mnem === "JC" ? "CY = 1" : mnem === "JNC" ? "CY = 0" : mnem === "JZ" ? "A = 00H" : "A ≠ 00H"}.`;
+            info.steps = ["Tests the condition.", "If true, adds signed offset to PC+2; otherwise continues to next instruction."];
+            info.flow = "If condition true → PC ← (PC + 2) + rel";
+            info.why = "Implements if/else decisions and loop termination in assembly.";
+            info.example = `${mnem} NEXT`;
+            info.walkthrough = ["JZ and JNZ test the Accumulator directly without modifying A or any flags."];
+            info.related = ["40", "50", "60", "70", "80"];
+            break;
+
+          case "JB":
+          case "JNB":
+          case "JBC":
+            info.does = `Tests the specified bit. Jumps if ${mnem === "JB" ? "bit = 1" : mnem === "JNB" ? "bit = 0" : "bit = 1 (and also clears that bit to 0)"}.`;
+            info.steps = ["Reads the addressed bit.", mnem === "JBC" ? "If 1, clears it to 0 and branches." : "Branches if condition matches."];
+            info.flow = "Test bit → Conditional PC ← (PC + 3) + rel";
+            info.why = "Great for polling switch inputs, timer overflow flags (TF0/TF1), and serial flags (RI/TI).";
+            info.example = `${mnem} P3.2, WAIT`;
+            info.walkthrough = ["JBC is especially handy for flags like TF0 where you want to detect and clear in one instruction."];
+            info.related = ["20", "30", "10", "C2", "D2"];
+            break;
+
+          case "CJNE":
+            info.does = "Compares two values and jumps if they are NOT equal. Sets CY = 1 if the first operand is less than the second (unsigned).";
+            info.steps = ["Performs internal subtraction (op1 - op2) without altering op1.", "Updates CY flag.", "Jumps if op1 ≠ op2."];
+            info.flow = "Compare op1 vs op2 → If ≠, branch; CY = (op1 < op2)";
+            info.why = "The primary instruction for value comparisons (==, <, >) in the 8051.";
+            info.example = "CJNE A, #10H, NOTEQ";
+            info.walkthrough = ["If A = 08H and #10H is compared: they are not equal (jumps) and CY = 1 (since 08H < 10H)."];
+            info.related = ["B4", "B5", "D8", "80"];
+            break;
+
+          case "DJNZ":
+            info.does = "Decrements the operand by 1 and jumps to rel if the new value is NOT zero.";
+            info.steps = ["Subtracts 1 from operand.", "If result ≠ 0, adds signed rel to PC of next instruction."];
+            info.flow = "op ← op - 1;  if op ≠ 0 → branch";
+            info.why = "The classic 8051 loop instruction — handles decrement, test, and branch in one step.";
+            info.example = "MOV R2, #05H\nAGAIN:\n  NOP\n  DJNZ R2, AGAIN";
+            info.walkthrough = ["Executes the loop body 5 times until R2 reaches 00H."];
+            info.related = ["D8", "D5", "14", "80"];
+            break;
+
+          case "PUSH":
+            info.does = "Increments the Stack Pointer (SP) by 1, then copies the byte at the direct address onto the stack.";
+            info.steps = ["SP ← SP + 1.", "RAM[SP] ← RAM[direct]."];
+            info.flow = "SP + 1 → RAM[SP] ← direct";
+            info.why = "Saves registers/data before calling a subroutine or entering an interrupt handler.";
+            info.example = "PUSH 0E0H   ; push Accumulator (ACC SFR)";
+            info.walkthrough = ["The 8051 stack grows UPWARD in internal RAM (reset SP = 07H, so first PUSH writes to 08H)."];
+            info.related = ["C0", "D0", "11", "12"];
+            break;
+
+          case "POP":
+            info.does = "Copies the top byte from the stack into the direct address, then decrements SP by 1.";
+            info.steps = ["RAM[direct] ← RAM[SP].", "SP ← SP - 1."];
+            info.flow = "direct ← RAM[SP] → SP - 1";
+            info.why = "Restores previously saved registers in reverse (LIFO) order.";
+            info.example = "POP 0E0H   ; restore Accumulator";
+            info.walkthrough = ["Always POP in the reverse order of your PUSH instructions."];
+            info.related = ["D0", "C0", "22", "32"];
+            break;
+        }
+        return info;
+      }
+
+      // DOM elements
+      const tbody = document.getElementById("opcodeTbody");
+      const searchInput = document.getElementById("searchInput");
+      const categoryFilter = document.getElementById("categoryFilter");
+      const modeFilter = document.getElementById("modeFilter");
+      const resetFiltersBtn = document.getElementById("resetFilters");
+      const countLabel = document.getElementById("countLabel");
+      const detailBadge = document.getElementById("detailBadge");
+      const detailBody = document.getElementById("detailBody");
+
+      let selectedHex = "74"; // Default to MOV A, #immed
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderDetail(hex) {
+        const op = OPCODES[parseInt(hex, 16)];
+        if (!op) return;
+        selectedHex = op.hex;
+        detailBadge.textContent = op.hex + "H";
+        const ex = getExplanation(op);
+
+        const relatedHtml = ex.related
+          .map(rh => {
+            const rop = OPCODES[parseInt(rh, 16)];
+            if (!rop) return "";
+            const label = `${rop.hex}H ${rop.mnem}${rop.ops ? " " + rop.ops : ""}`;
+            return `<button type="button" class="rel-chip" data-jump="${rop.hex}">${escapeHtml(label)}</button>`;
+          })
+          .join("");
+
+        const assemblySnippet = ex.example.split("\n")[0].replace(/\s+;.*$/, "");
+        const tryUrl = `assembly.html?code=${encodeURIComponent(ex.example)}`;
+
+        detailBody.innerHTML = `
+          ${ex.note ? `<div class="note-tag">${escapeHtml(ex.note)}</div>` : ""}
+          <div class="detail-id-grid">
+            <div class="id-box"><div class="id-label">Opcode</div><div class="id-val" style="color:${op.hex === "A5" ? "var(--danger)" : "var(--accent)"}">${op.hex}H</div></div>
+            <div class="id-box"><div class="id-label">Mnemonic</div><div class="id-val">${escapeHtml(op.mnem)}</div></div>
+            <div class="id-box"><div class="id-label">Operands</div><div class="id-val">${escapeHtml(op.ops || "—")}</div></div>
+            <div class="id-box"><div class="id-label">Length</div><div class="id-val">${op.bytes} byte${op.bytes > 1 ? "s" : ""}</div></div>
+            <div class="id-box"><div class="id-label">Category</div><div class="id-val" style="font-family:var(--sans);font-size:0.8rem;">${escapeHtml(op.cat)}</div></div>
+            <div class="id-box"><div class="id-label">Addressing</div><div class="id-val" style="font-family:var(--sans);font-size:0.8rem;">${escapeHtml(op.mode)}</div></div>
+          </div>
+
+          <div class="detail-section">
+            <h3>What does it do?</h3>
+            <p>${escapeHtml(ex.does)}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3>What happens inside the CPU?</h3>
+            <ol>${ex.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+            <div class="flow-box">${escapeHtml(ex.flow)}</div>
+          </div>
+
+          <div class="detail-section">
+            <h3>Why is it useful?</h3>
+            <p>${escapeHtml(ex.why)}</p>
+          </div>
+
+          <div class="detail-section">
+            <h3>Assembly example</h3>
+            <div class="code-block">${escapeHtml(ex.example)}</div>
+            <a class="try-btn" href="${tryUrl}" title="Open example in Assembly Mode">TRY IN ASSEMBLY MODE →</a>
+          </div>
+
+          <div class="detail-section">
+            <h3>Example walkthrough</h3>
+            <ul>${ex.walkthrough.map(w => `<li>${escapeHtml(w)}</li>`).join("")}</ul>
+          </div>
+
+          <div class="detail-section">
+            <h3>Related instructions</h3>
+            <div class="related-chips">${relatedHtml || "<span style='color:var(--muted);font-size:0.82rem;'>—</span>"}</div>
+          </div>
+
+          <div style="font-size:0.75rem;color:var(--muted);border-top:1px solid var(--border);padding-top:0.5rem;">
+            Classic 12-clock 8051 timing: <strong class="mono" style="color:#cbd5e1;">${op.cycles ? op.cycles + " machine cycle" + (op.cycles > 1 ? "s" : "") : "N/A (reserved)"}</strong>.
+            Other 8051 derivatives may use fewer clocks per instruction.
+          </div>
+        `;
+
+        // Wire related chip clicks
+        detailBody.querySelectorAll("[data-jump]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-jump");
+            renderDetail(target);
+            highlightRow(target);
+          });
+        });
+      }
+
+      function highlightRow(hex) {
+        tbody.querySelectorAll("tr").forEach(tr => {
+          tr.classList.toggle("selected", tr.getAttribute("data-hex") === hex);
+        });
+      }
+
+      function renderTable() {
+        const q = searchInput.value.trim().toLowerCase().replace(/h$/, "");
+        const cat = categoryFilter.value;
+        const mode = modeFilter.value;
+
+        const filtered = OPCODES.filter(op => {
+          if (cat !== "all" && op.cat !== cat) return false;
+          if (mode !== "all" && op.mode !== mode) return false;
+          if (!q) return true;
+          const hay = `${op.hex} ${op.hex}h ${op.mnem} ${op.ops} ${op.cat} ${op.mode} ${op.tags}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        countLabel.textContent = `${filtered.length} shown`;
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach(op => {
+          const tr = document.createElement("tr");
+          tr.setAttribute("data-hex", op.hex);
+          if (op.hex === "A5") tr.classList.add("reserved");
+          if (op.hex === selectedHex) tr.classList.add("selected");
+
+          tr.innerHTML = `
+            <td class="op-hex">${op.hex}H</td>
+            <td class="op-bytes">${op.bytes}</td>
+            <td class="op-mnem">${escapeHtml(op.mnem)}${op.hex === "A5" ? '<span class="badge-res">RES</span>' : ""}</td>
+            <td class="op-ops">${escapeHtml(op.ops)}</td>
+          `;
+          tr.addEventListener("click", () => {
+            renderDetail(op.hex);
+            highlightRow(op.hex);
+          });
+          frag.appendChild(tr);
+        });
+
+        tbody.innerHTML = "";
+        tbody.appendChild(frag);
+      }
+
+      searchInput.addEventListener("input", renderTable);
+      categoryFilter.addEventListener("change", renderTable);
+      modeFilter.addEventListener("change", renderTable);
+      resetFiltersBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        categoryFilter.value = "all";
+        modeFilter.value = "all";
+        renderTable();
+      });
+
+      // Tabs
+      const tabs = document.querySelectorAll(".section-tab");
+      const sections = {
+        explorer: document.getElementById("tab-explorer"),
+        addressing: document.getElementById("tab-addressing"),
+        special: document.getElementById("tab-special")
+      };
+      tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          const key = tab.getAttribute("data-tab");
+          tabs.forEach(t => {
+            t.classList.toggle("active", t === tab);
+            t.setAttribute("aria-selected", t === tab ? "true" : "false");
+          });
+          Object.keys(sections).forEach(k => {
+            sections[k].classList.toggle("hidden", k !== key);
+          });
+        });
+      });
+
+      // Addressing comparison interactive demo
+      const cmpData = {
+        imm: {
+          title: "Immediate Addressing — MOV A, #25H (Opcode 74H)",
+          desc: "The '#' symbol means literal value. The CPU reads 25H straight from the instruction byte in code memory and puts it into A.",
+          flow: "Code Memory (#25H) → A = 25H",
+          hl: "code"
+        },
+        dir: {
+          title: "Direct Addressing — MOV A, 25H (Opcode E5H)",
+          desc: "No '#' symbol means 25H is an internal RAM address. The CPU goes to RAM[25H], reads 60H, and loads it into A.",
+          flow: "RAM Address 25H (value 60H) → A = 60H",
+          hl: "ram"
+        },
+        ind: {
+          title: "Register Indirect — MOV A, @R0 (Opcode E6H)",
+          desc: "The '@' symbol means use R0 as a pointer. Since R0 = 25H, the CPU reads RAM[25H] (which is 60H) and loads it into A.",
+          flow: "R0 (25H) → RAM[25H] (value 60H) → A = 60H",
+          hl: "ram"
+        },
+        reg: {
+          title: "Register Addressing — MOV A, R0 (Opcode E8H)",
+          desc: "Copies the value inside register R0 directly into A. No RAM lookup happens.",
+          flow: "Register R0 (25H) → A = 25H",
+          hl: "r0"
+        }
+      };
+
+      const cmpStage = document.getElementById("cmpStage");
+      function renderCmp(key) {
+        const d = cmpData[key];
+        cmpStage.innerHTML = `
+          <div style="font-weight:700;color:#f8fafc;margin-bottom:0.25rem;">${escapeHtml(d.title)}</div>
+          <p style="margin:0 0 0.45rem;font-size:0.88rem;color:var(--muted);">${escapeHtml(d.desc)}</p>
+          <div class="flow-box">${escapeHtml(d.flow)}</div>
+          <div class="cmp-boxes">
+            <div class="mem-box ${d.hl === "code" ? "highlight" : ""}"><small>Code Memory Immediate</small>#25H</div>
+            <div class="mem-box ${d.hl === "r0" ? "highlight" : ""}"><small>Register R0</small>25H</div>
+            <div class="mem-box ${d.hl === "ram" ? "highlight" : ""}"><small>Internal RAM [25H]</small>60H</div>
+            <div class="mem-box highlight"><small>Result in Accumulator (A)</small>${key === "imm" || key === "reg" ? "25H" : "60H"}</div>
+          </div>
+        `;
+      }
+
+      document.querySelectorAll(".cmp-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".cmp-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderCmp(btn.getAttribute("data-cmp"));
+        });
+      });
+
+      // Init
+      renderTable();
+      renderDetail(selectedHex);
+      renderCmp("imm");
+    })();
+  </script>
+</body>
+</html>

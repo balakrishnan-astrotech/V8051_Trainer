@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>V8051 Trainer</title>
+  <style>
+  </style>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <main>
+    <div class="menu"> 
+      <h1>V8051 <small>Virtual 8051 Trainer</small></h1>
+   <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+  <span></span>
+  <span></span>
+  <span></span>
+   </button>  
+    </div>
+
+    <nav id="side_menu" class="side-menu">
+      <div>
+        <h2>Menu</h2>
+        <ul>
+          <li><a href="#">Hardware Kit</a></li>
+          <li><a href="assembly.html">Assembly Programming</a></li>
+          <li><a href="opcode.html">Op Codes</a></li>
+          <li><a href="guide.html">Guide</a></li>
+        </ul>
+      </div>
+    </nav>
+    
+    <div class="disp" id="disp"></div>
+    <div class="msg" id="msg">Press START.</div>
+    <div class="grid" id="ctl">
+      <button class="f red" data-k="RESET">RESET</button><button class="f grn" data-k="START">START/ON</button><button
+        class="f" data-k="MEMADD">MEM ADD</button><button class="f" data-k="CLR">CLR</button>
+      <button class="f" data-k="GO">GO</button><button class="f" data-k="EXECUTE">EXECUTE</button><button class="f"
+        data-k="PREV">PREV</button><button class="f" data-k="EXIT">EXIT</button>
+      <button class="f" data-k="NEXT">NEXT</button><button class="f red" data-k="OFF">OFF</button>
+    </div>
+    <div class="grid" id="pad"></div>
+    <div class="row"><select id="space" aria-label="Memory space">
+        <option value="code">CODE memory</option>
+        <option value="xram">External RAM (XRAM)</option>
+        <option value="iram">Internal RAM</option>
+      </select><button class="f" id="demo">LOAD DEMO</button></div>
+    <div class="info" id="info"></div>
+  </main>
+  <script src="js/cpu8051.js"></script>
+  <script src="js/trainer.js"></script>
+</body>
+
+</html>

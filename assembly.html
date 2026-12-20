@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V8051 - Assembly Mode</title>
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/assembly.css">
+</head>
+
+<body>
+
+<main class="assembly-panel">
+
+  <!-- Navigation -->
+  <div class="menu">
+    <h1>V8051 <small>Virtual 8051 Trainer</small></h1>
+
+    <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+
+  <nav id="side_menu" class="side-menu">
+    <div>
+      <h2>Menu</h2>
+      <ul>
+        <li><a href="index.html">Hardware Kit</a></li>
+        <li><a href="assembly.html">Assembly Programming</a></li>
+        <li><a href="opcode.html">Op Codes</a></li>
+        <li><a href="guide.html">Guide</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="assembly-header">
+
+    <a href="index.html" class="back-btn">← Back</a>
+
+    <div>
+      <h1>Assembly Mode</h1>
+      <p>8051 Assembly Programming Environment</p>
+    </div>
+
+    <span class="mode-badge">MCS-51</span>
+
+  </header>
+
+  <!-- Program toolbar -->
+  <div class="asm-toolbar">
+
+    <input
+      type="text"
+      id="programName"
+      value="Untitled.asm"
+      placeholder="Program name"
+    >
+
+    <button id="newProgram">NEW</button>
+    <button id="clearCode">CLEAR</button>
+
+  </div>
+
+  <!-- Assembly editor -->
+  <section class="asm-section">
+
+    <div class="section-heading">
+      <span>ASSEMBLY SOURCE CODE</span>
+      <span id="lineCount">0 Lines</span>
+    </div>
+
+    <textarea
+      id="asmEditor"
+      spellcheck="false"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      placeholder="ORG 0000H
+
+MOV DPTR,#1100H
+MOVX A,@DPTR
+MOV R0,A
+
+INC DPTR
+MOVX A,@DPTR
+ADD A,R0
+
+INC DPTR
+MOVX @DPTR,A
+
+HERE: SJMP HERE
+
+END"
+    ></textarea>
+
+  </section>
+
+  <!-- Controls -->
+  <div class="asm-actions">
+
+    <button id="assembleBtn" class="primary-btn">
+      ASSEMBLE
+    </button>
+
+    <button id="loadBtn">
+      LOAD TO TRAINER
+    </button>
+
+    <button id="runBtn">
+      RUN
+    </button>
+
+    <button id="stepBtn">
+      STEP
+    </button>
+
+    <button id="stopBtn">
+      STOP
+    </button>
+
+  </div>
+
+  <!-- Status -->
+  <div class="asm-status" id="asmStatus">
+    Ready to assemble.
+  </div>
+
+  <!-- CPU Monitor -->
+  <section class="asm-section">
+
+    <div class="section-heading">
+      <span>CPU MONITOR</span>
+      <span>8051 PROCESSOR</span>
+    </div>
+
+    <div class="cpu-monitor" id="cpuMonitor">
+      <div>PC: <span id="cpuPC">0000</span></div>
+      <div>A: <span id="cpuA">00</span></div>
+      <div>B: <span id="cpuB">00</span></div>
+      <div>DPTR: <span id="cpuDPTR">0000</span></div>
+      <div>SP: <span id="cpuSP">07</span></div>
+      <div>PSW: <span id="cpuPSW">00</span></div>
+      <div>CY: <span id="cpuCY">0</span></div>
+      <div>Cycles: <span id="cpuCycles">0</span></div>
+    </div>
+
+  </section>
+
+  <!-- Machine code -->
+  <section class="asm-section">
+
+    <div class="section-heading">
+      <span>MACHINE CODE LISTING</span>
+      <span id="byteCount">0 Bytes</span>
+    </div>
+
+    <div class="listing-header">
+      <span>ADDRESS</span>
+      <span>HEX CODE</span>
+      <span>INSTRUCTION</span>
+    </div>
+
+    <div id="machineListing" class="machine-listing">
+      <div class="empty-list">
+        Machine code will appear here after assembly.
+      </div>
+    </div>
+
+  </section>
+
+  <!-- Errors -->
+  <section class="asm-section">
+
+    <div class="section-heading">
+      <span>ASSEMBLER MESSAGES</span>
+    </div>
+
+    <div id="asmErrors" class="asm-errors">
+      No errors.
+    </div>
+
+  </section>
+
+</main>
+
+<!-- CPU and assembler engines -->
+<script src="js/cpu8051.js"></script>
+<script src="js/assembler.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  // --------------------------------
+  // DOM ELEMENTS
+  // --------------------------------
+
+  const $ = id => document.getElementById(id);
+
+  const editor = $("asmEditor");
+  const listing = $("machineListing");
+  const errors = $("asmErrors");
+  const status = $("asmStatus");
+
+  const assembleBtn = $("assembleBtn");
+  const loadBtn = $("loadBtn");
+  const runBtn = $("runBtn");
+  const stepBtn = $("stepBtn");
+  const stopBtn = $("stopBtn");
+
+  const clearBtn = $("clearCode");
+  const newBtn = $("newProgram");
+
+  const byteCount = $("byteCount");
+  const lineCount = $("lineCount");
+
+  // --------------------------------
+  // CPU INSTANCE
+  // --------------------------------
+
+  if (typeof CPU8051 !== "function") {
+    status.textContent = "CPU8051 engine not found!";
+    status.className = "asm-status error";
+    return;
+  }
+
+  const cpu = new CPU8051();
+
+  let assemblyResult = null;
+  let startAddress = 0;
+  let assembled = false;
+  let runTimer = null;
+
+  // --------------------------------
+  // UTILITIES
+  // --------------------------------
+
+  function hex(value, digits) {
+    return (value & ((1 << (digits * 4)) - 1))
+      .toString(16)
+      .toUpperCase()
+      .padStart(digits, "0");
+  }
+
+  function setStatus(message, type = "") {
+    status.textContent = message;
+    status.className = "asm-status " + type;
+  }
+
+  function updateLineCount() {
+    lineCount.textContent =
+      editor.value.split("\n").length + " Lines";
+  }
+
+  function stopExecution() {
+    if (runTimer !== null) {
+      clearInterval(runTimer);
+      runTimer = null;
+    }
+
+    runBtn.textContent = "RUN";
+  }
+
+  function invalidateAssembly() {
+    stopExecution();
+
+    assembled = false;
+    assemblyResult = null;
+
+    setStatus("Source modified. Assemble again before execution.");
+  }
+
+  // --------------------------------
+  // CPU MONITOR
+  // --------------------------------
+
+  function updateCPU() {
+
+    $("cpuPC").textContent = hex(cpu.pc, 4);
+    $("cpuA").textContent = hex(cpu.A, 2);
+    $("cpuB").textContent = hex(cpu.B, 2);
+    $("cpuDPTR").textContent = hex(cpu.dptr, 4);
+    $("cpuSP").textContent = hex(cpu.SP, 2);
+    $("cpuPSW").textContent = hex(cpu.psw, 2);
+    $("cpuCY").textContent = cpu.CY;
+    $("cpuCycles").textContent = cpu.cycles;
+  }
+
+  updateCPU();
+
+  // --------------------------------
+  // DISPLAY MACHINE CODE
+  // --------------------------------
+
+  function displayListing(result) {
+
+    listing.innerHTML = "";
+
+    let totalBytes = 0;
+
+    result.listing.forEach(row => {
+
+      totalBytes += row.bytes.length;
+
+      const div = document.createElement("div");
+      div.className = "listing-row";
+
+      const address = hex(row.addr, 4);
+
+      const machineCode = row.bytes
+        .map(b => hex(b, 2))
+        .join(" ");
+
+      const addrCell = document.createElement("span");
+      addrCell.className = "address";
+      addrCell.textContent = address;
+
+      const hexCell = document.createElement("span");
+      hexCell.className = "hex";
+      hexCell.textContent = machineCode;
+
+      const instructionCell = document.createElement("span");
+      instructionCell.className = "instruction";
+      instructionCell.textContent = row.text;
+
+      div.append(addrCell, hexCell, instructionCell);
+
+      listing.appendChild(div);
+    });
+
+    byteCount.textContent = totalBytes + " Bytes";
+
+    if (totalBytes === 0) {
+      listing.innerHTML =
+        '<div class="empty-list">No machine-code bytes generated.</div>';
+    }
+  }
+
+  // --------------------------------
+  // ASSEMBLE
+  // --------------------------------
+
+  assembleBtn.addEventListener("click", function () {
+
+    stopExecution();
+
+    if (typeof assemble !== "function") {
+      setStatus("Assembler engine not found!", "error");
+      return;
+    }
+
+    try {
+
+      const result = assemble(editor.value);
+
+      errors.innerHTML = "";
+      assemblyResult = null;
+      assembled = false;
+
+      if (result.errors.length > 0) {
+
+        result.errors.forEach(error => {
+
+          const item = document.createElement("div");
+          item.className = "error-item";
+
+          item.textContent =
+            "Line " + error.line + ": " + error.msg;
+
+          errors.appendChild(item);
+        });
+
+        listing.innerHTML = "";
+        byteCount.textContent = "0 Bytes";
+
+        setStatus("Assembly failed. Check the errors.", "error");
+
+        return;
+      }
+
+      const codeRows = result.listing.filter(
+        row => row.bytes && row.bytes.length > 0
+      );
+
+      if (codeRows.length === 0) {
+        setStatus("No machine-code instructions generated.", "error");
+        return;
+      }
+
+      assemblyResult = result;
+
+      startAddress = codeRows[0].addr;
+
+      displayListing(result);
+
+      errors.textContent = "No errors.";
+
+      // Load assembled program into Assembly Mode CPU
+      cpu.code.fill(0);
+      cpu.reset();
+
+      if (typeof load === "function") {
+        load(cpu, result);
+      } else {
+        codeRows.forEach(row => {
+          row.bytes.forEach((byte, index) => {
+            cpu.code[(row.addr + index) & 0xFFFF] = byte;
+          });
+        });
+      }
+
+      cpu.pc = startAddress;
+
+      assembled = true;
+
+      updateCPU();
+
+      setStatus(
+        "Assembly successful. " +
+        byteCount.textContent +
+        " generated. Ready to execute.",
+        "success"
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      setStatus("Assembler error: " + error.message, "error");
+    }
+
+  });
+
+  // --------------------------------
+  // STEP EXECUTION
+  // --------------------------------
+
+  function executeStep() {
+
+    if (!assembled) {
+      setStatus("Please assemble the program first.", "error");
+      return false;
+    }
+
+    if (cpu.halt) {
+      setStatus("CPU halted: " + cpu.halt, "error");
+      return false;
+    }
+
+    if (cpu.looped) {
+      setStatus("Program self-loop detected.");
+      return false;
+    }
+
+    const previousPC = cpu.pc;
+
+    cpu.step();
+
+    updateCPU();
+
+    if (cpu.halt) {
+      setStatus(
+        "CPU halted at " + hex(previousPC, 4) +
+        "H: " + cpu.halt,
+        "error"
+      );
+
+      return false;
+    }
+
+    if (cpu.looped) {
+      setStatus(
+        "Self-loop detected at " + hex(cpu.pc, 4) + "H."
+      );
+
+      return false;
+    }
+
+    setStatus(
+      "Executed instruction at " +
+      hex(previousPC, 4) + "H. Next PC: " +
+      hex(cpu.pc, 4) + "H."
+    );
+
+    return true;
+  }
+
+  stepBtn.addEventListener("click", function () {
+
+    stopExecution();
+    executeStep();
+
+  });
+
+  // --------------------------------
+  // CONTINUOUS EXECUTION
+  // --------------------------------
+
+  runBtn.addEventListener("click", function () {
+
+    if (!assembled) {
+      setStatus("Please assemble the program first.", "error");
+      return;
+    }
+
+    if (runTimer !== null) {
+      stopExecution();
+      setStatus("Execution stopped by user.");
+      return;
+    }
+
+    if (cpu.halt || cpu.looped) {
+      setStatus("CPU has stopped. Assemble again to restart.");
+      return;
+    }
+
+    runBtn.textContent = "RUNNING...";
+
+    setStatus("Program executing...");
+
+    runTimer = setInterval(function () {
+
+      // Execute a limited number of instructions per update.
+      for (let i = 0; i < 100; i++) {
+
+        if (cpu.halt || cpu.looped) {
+          break;
+        }
+
+        cpu.step();
+      }
+
+      updateCPU();
+
+      if (cpu.halt) {
+
+        stopExecution();
+
+        setStatus("CPU halted: " + cpu.halt, "error");
+
+      } else if (cpu.looped) {
+
+        stopExecution();
+
+        setStatus(
+          "Program self-loop detected at " +
+          hex(cpu.pc, 4) + "H."
+        );
+
+      }
+
+    }, 30);
+
+  });
+
+  // --------------------------------
+  // STOP
+  // --------------------------------
+
+  stopBtn.addEventListener("click", function () {
+
+    stopExecution();
+
+    setStatus("Execution stopped.");
+
+  });
+
+  // --------------------------------
+  // LOAD TO TRAINER
+  // --------------------------------
+
+  loadBtn.addEventListener("click", function () {
+
+    if (!assembled || !assemblyResult) {
+      setStatus("Assemble the program before loading.", "error");
+      return;
+    }
+
+    const segments = assemblyResult.listing
+      .filter(row => row.bytes && row.bytes.length > 0)
+      .map(row => ({
+        addr: row.addr,
+        bytes: Array.from(row.bytes)
+      }));
+
+    const transfer = {
+
+      name: $("programName").value || "Untitled.asm",
+
+      startAddress: startAddress,
+
+      segments: segments,
+
+      timestamp: Date.now()
+
+    };
+
+    try {
+
+      localStorage.setItem(
+        "V8051_TRANSFER",
+        JSON.stringify(transfer)
+      );
+
+      setStatus(
+        "Program prepared. Opening Hardware Kit...",
+        "success"
+      );
+
+      window.location.href = "index.html";
+
+    } catch (error) {
+
+      setStatus(
+        "Transfer failed: " + error.message,
+        "error"
+      );
+
+    }
+
+  });
+
+  // --------------------------------
+  // CLEAR
+  // --------------------------------
+
+  clearBtn.addEventListener("click", function () {
+
+    stopExecution();
+
+    editor.value = "";
+
+    listing.innerHTML =
+      '<div class="empty-list">Machine code will appear here after assembly.</div>';
+
+    errors.textContent = "No errors.";
+
+    byteCount.textContent = "0 Bytes";
+
+    assembled = false;
+    assemblyResult = null;
+
+    cpu.reset();
+    updateCPU();
+
+    setStatus("Editor cleared.");
+
+    updateLineCount();
+
+  });
+
+  // --------------------------------
+  // NEW PROGRAM
+  // --------------------------------
+
+  newBtn.addEventListener("click", function () {
+
+    stopExecution();
+
+    editor.value = "";
+
+    $("programName").value = "Untitled.asm";
+
+    listing.innerHTML =
+      '<div class="empty-list">Machine code will appear here after assembly.</div>';
+
+    errors.textContent = "No errors.";
+
+    byteCount.textContent = "0 Bytes";
+
+    assembled = false;
+    assemblyResult = null;
+
+    cpu.reset();
+    updateCPU();
+
+    setStatus("New program created.");
+
+    updateLineCount();
+
+  });
+
+  // --------------------------------
+  // EDITOR CHANGE
+  // --------------------------------
+
+  editor.addEventListener("input", function () {
+
+    updateLineCount();
+
+    if (assembled) {
+      invalidateAssembly();
+    }
+
+  });
+
+  updateLineCount();
+
+  // --------------------------------
+  // MENU
+  // --------------------------------
+
+  const menuToggle = $("menuToggle");
+  const sideMenu = $("side_menu");
+
+  if (menuToggle && sideMenu) {
+
+    menuToggle.addEventListener("click", function () {
+
+      const isOpen = menuToggle.classList.toggle("active");
+
+      sideMenu.style.left = isOpen ? "0%" : "-100%";
+
+    });
+
+  }
+
+});
+</script>
+
+</body>
+</html>

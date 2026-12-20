@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V8051 — Intel 8051 Programming Guide</title>
+  <link rel="stylesheet" href="css/op_guide.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15.5px;
+      line-height: 1.62;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, .mono { font-family: var(--mono); }
+
+    /* Header & Hamburger Nav */
+    .topbar {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      color: #f8fafc;
+      font-size: 1rem;
+    }
+    .brand-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 0.1rem 0.45rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .nav-links a {
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--accent);
+      background: var(--surface);
+      border-color: rgba(56, 189, 248, 0.4);
+      text-decoration: none;
+    }
+    .menu-toggle {
+      display: none;
+      background: var(--surface);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    @media (max-width: 820px) {
+      .menu-toggle { display: inline-flex; align-items: center; gap: 0.35rem; }
+      .nav-links {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        padding-top: 0.4rem;
+      }
+      .nav-links.open { display: flex; }
+      .topbar-inner { flex-wrap: wrap; }
+    }
+
+    /* Layout */
+    .layout {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 1.25rem;
+      padding: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc-sidebar { position: static !important; max-height: none !important; }
+    }
+
+    .toc-sidebar {
+      position: sticky;
+      top: 66px;
+      max-height: calc(100vh - 84px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+    }
+    .toc-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 0 0 0.55rem;
+    }
+    .toc-search {
+      width: 100%;
+      padding: 0.48rem 0.65rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 0.85rem;
+      margin-bottom: 0.6rem;
+    }
+    .toc-search:focus { outline: none; border-color: var(--accent); }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc-list li { margin-bottom: 0.18rem; }
+    .toc-list a {
+      display: block;
+      padding: 0.28rem 0.45rem;
+      border-radius: 5px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+    .toc-list a:hover, .toc-list a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .toc-actions {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+    .btn-sm {
+      flex: 1;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Chapters */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .hero h1 { margin: 0 0 0.35rem; font-size: 1.35rem; color: #f8fafc; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    .chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .chapter-head {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      padding: 0.8rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+    }
+    .chapter-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #f8fafc;
+    }
+    .chapter-toggle {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chapter-body { padding: 1rem 1.15rem; }
+    .chapter.collapsed .chapter-body { display: none; }
+
+    h3 {
+      margin: 1rem 0 0.35rem;
+      font-size: 0.98rem;
+      color: var(--accent);
+    }
+    h3:first-child { margin-top: 0; }
+    p { margin: 0 0 0.55rem; }
+    ul, ol { margin: 0.25rem 0 0.7rem; padding-left: 1.35rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.7rem;
+      margin: 0.65rem 0 0.85rem;
+    }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.85rem;
+    }
+    .card strong { color: #f8fafc; }
+
+    pre {
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.7rem 0.85rem;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      color: var(--ok);
+      overflow-x: auto;
+      margin: 0.45rem 0 0.75rem;
+    }
+
+    .table-wrap { overflow-x: auto; margin: 0.55rem 0 0.85rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      background: var(--surface-2);
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #162033; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .callout {
+      border-left: 3px solid var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      padding: 0.6rem 0.85rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.88rem;
+      margin: 0.65rem 0;
+    }
+
+    .diagram-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin: 0.65rem 0 0.85rem;
+      overflow-x: auto;
+    }
+    .stack-visual {
+      display: flex;
+      flex-direction: column;
+      max-width: 340px;
+      gap: 0.3rem;
+    }
+    .stack-slot {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.38rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    .stack-slot.sp {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .mode-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+    }
+    .mode-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+      font-size: 0.84rem;
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+    }
+    .mode-btn.secondary {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    .back-to-top {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      z-index: 50;
+    }
+    .back-to-top.visible { display: inline-block; }
+
+    .no-match {
+      text-align: center;
+      color: var(--muted);
+      padding: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">V8051</span>
+        <span>8051 Programming Guide</span>
+      </div>
+      <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav">
+        ☰ Menu
+      </button>
+      <nav class="nav-links" id="mainNav" aria-label="Primary navigation">
+        <a href="index.html">Trainer</a>
+        <a href="assembly.html">Assembly</a>
+        <a href="opcode.html">Opcodes</a>
+        <a href="guide.html" class="active">Programming Guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">Chapters</p>
+      <input type="search" id="guideSearch" class="toc-search" placeholder="Search chapters, registers, MOVX..." aria-label="Search guide chapters" />
+      <ul class="toc-list" id="tocList">
+        <li><a href="#ch1">1. Introduction to 8051</a></li>
+        <li><a href="#ch2">2. 8051 Architecture</a></li>
+        <li><a href="#ch3">3. CPU Registers</a></li>
+        <li><a href="#ch4">4. Memory Organisation</a></li>
+        <li><a href="#ch5">5. Instruction Execution</a></li>
+        <li><a href="#ch6">6. Addressing Modes</a></li>
+        <li><a href="#ch7">7. Instruction Set</a></li>
+        <li><a href="#ch8">8. Flags and PSW</a></li>
+        <li><a href="#ch9">9. Stack and Subroutines</a></li>
+        <li><a href="#ch10">10. Assembly Programming</a></li>
+        <li><a href="#ch11">11. Understanding Machine Code</a></li>
+        <li><a href="#ch12">12. Using V8051</a></li>
+      </ul>
+      <div class="toc-actions">
+        <button type="button" class="btn-sm" id="expandAll">Expand all</button>
+        <button type="button" class="btn-sm" id="collapseAll">Collapse all</button>
+      </div>
+    </aside>
+
+    <main id="guideMain">
+      <section class="hero">
+        <h1>V8051 Student Learning Guide — Intel MCS-51 / 8051</h1>
+        <p>
+          An intuitive engineering guide for Diploma ECE students. Every chapter explains <em>what</em> a feature is,
+          <em>why</em> it exists, <em>how</em> it works internally on the classic 8051, and <em>how</em> it connects to assembly code.
+        </p>
+      </section>
+
+      <!-- CHAPTER 1 -->
+      <article class="chapter" id="ch1" data-search="microcontroller 8-bit microprocessor applications embedded">
+        <div class="chapter-head">
+          <h2>Chapter 1 — Introduction to 8051</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <h3>What is a microcontroller?</h3>
+          <p>A microcontroller is a single-chip computer built for control tasks. Instead of needing separate RAM, ROM, and I/O chips on a board, it integrates a CPU core, memory, timers, and I/O pins inside one package.</p>
+          <h3>What makes the 8051 an 8-bit microcontroller?</h3>
+          <p>Its Arithmetic Logic Unit (ALU), internal data bus, Accumulator, and general-purpose working registers (R0–R7) handle 8 bits at a time. (Its Program Counter and DPTR are 16-bit so they can address larger memory spaces.)</p>
+          <h3>Microcontroller vs. Microprocessor</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Aspect</th><th>Microprocessor (e.g., desktop CPU)</th><th>Microcontroller (e.g., 8051)</th></tr></thead>
+              <tbody>
+                <tr><td>Integration</td><td>CPU mainly; needs external RAM/ROM/I/O chips</td><td>CPU, on-chip code/data memory, timers, ports integrated</td></tr>
+                <tr><td>Primary Role</td><td>High-throughput general computing</td><td>Dedicated real-time embedded control</td></tr>
+                <tr><td>Assembly Tie-In</td><td>Rich OS/compiler abstraction</td><td>Direct bit/port control via SFRs and assembly</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Applications &amp; Practical Example</h3>
+          <p>Used in washing machines, motor controllers, keypad locks, vending machines, and lab trainers. Example: reading a switch on <code>P3.2</code> and driving an LED on <code>P1.0</code>.</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 2 -->
+      <article class="chapter" id="ch2" data-search="architecture alu control unit accumulator b pc sp dptr ram sfr ports timers uart">
+        <div class="chapter-head">
+          <h2>Chapter 2 — 8051 Architecture</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <p>The classic MCS-51 uses a <strong>Harvard-style split</strong> between code memory and data memory, with dedicated blocks for math, sequencing, and I/O.</p>
+          <div class="diagram-box">
+            <svg viewBox="0 0 720 220" width="100%" height="auto" role="img" aria-label="Classic 8051 architecture block diagram">
+              <rect x="10" y="15" width="200" height="190" rx="8" fill="#1e293b" stroke="#38bdf8" />
+              <text x="110" y="42" fill="#38bdf8" font-size="13" font-weight="700" text-anchor="middle">CPU Core</text>
+              <rect x="26" y="58" width="168" height="36" rx="5" fill="#0b1220" stroke="#334155" />
+              <text x="110" y="81" fill="#e2e8f0" font-size="12" text-anchor="middle">ALU + PSW + A + B</text>
+              <rect x="26" y="106" width="168" height="36" rx="5" fill="#0b1220" stroke="#334155" />
+              <text x="110" y="129" fill="#e2e8f0" font-size="12" text-anchor="middle">Control Unit &amp; Timing</text>
+              <rect x="26" y="154" width="168" height="36" rx="5" fill="#0b1220" stroke="#334155" />
+              <text x="110" y="177" fill="#e2e8f0" font-size="12" text-anchor="middle">PC, SP, DPTR, R0–R7</text>
+
+              <rect x="255" y="15" width="210" height="88" rx="8" fill="#1e293b" stroke="#34d399" />
+              <text x="360" y="40" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle">Memory Spaces</text>
+              <text x="360" y="63" fill="#e2e8f0" font-size="12" text-anchor="middle">Code ROM (Classic: 4 KB)</text>
+              <text x="360" y="85" fill="#e2e8f0" font-size="12" text-anchor="middle">Internal RAM (128 B) + SFRs</text>
+
+              <rect x="255" y="117" width="210" height="88" rx="8" fill="#1e293b" stroke="#fbbf24" />
+              <text x="360" y="142" fill="#fbbf24" font-size="13" font-weight="700" text-anchor="middle">On-Chip Peripherals</text>
+              <text x="360" y="165" fill="#e2e8f0" font-size="12" text-anchor="middle">Timers 0/1 · UART Serial</text>
+              <text x="360" y="187" fill="#e2e8f0" font-size="12" text-anchor="middle">Interrupt Logic</text>
+
+              <rect x="510" y="15" width="200" height="190" rx="8" fill="#1e293b" stroke="#94a3b8" />
+              <text x="610" y="42" fill="#f8fafc" font-size="13" font-weight="700" text-anchor="middle">External Pins &amp; Ports</text>
+              <text x="610" y="75" fill="#cbd5e1" font-size="12" text-anchor="middle">P0, P1, P2, P3 (32 I/O)</text>
+              <text x="610" y="108" fill="#cbd5e1" font-size="12" text-anchor="middle">External Bus (MOVX)</text>
+              <text x="610" y="141" fill="#cbd5e1" font-size="12" text-anchor="middle">XTAL1/2 Clock Input</text>
+              <text x="610" y="174" fill="#cbd5e1" font-size="12" text-anchor="middle">RST, EA, ALE, PSEN</text>
+
+              <line x1="210" y1="60" x2="255" y2="60" stroke="#38bdf8" stroke-width="2" />
+              <line x1="210" y1="160" x2="255" y2="160" stroke="#38bdf8" stroke-width="2" />
+              <line x1="465" y1="160" x2="510" y2="160" stroke="#38bdf8" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="concept-grid">
+            <div class="card"><strong>ALU &amp; Control Unit:</strong> ALU executes math/logic; Control Unit decodes opcodes and coordinates buses.</div>
+            <div class="card"><strong>A &amp; B Registers:</strong> Accumulator (A) is the primary math hub; B holds the second operand for <code>MUL AB</code>/<code>DIV AB</code> and receives high/remainder bytes.</div>
+            <div class="card"><strong>PC, SP, DPTR:</strong> PC tracks next instruction; SP tracks the stack top; DPTR (<code>DPH:DPL</code>) points to 16-bit external/code data.</div>
+            <div class="card"><strong>RAM, SFRs, Ports, Timers:</strong> Internal RAM holds variables; SFRs control ports, timers (T0/T1), interrupts, and UART serial I/O.</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- CHAPTER 3 -->
+      <article class="chapter" id="ch3" data-search="registers a acc b r0 r7 dptr dph dpl pc sp psw register banks rs0 rs1">
+        <div class="chapter-head">
+          <h2>Chapter 3 — CPU Registers</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <p>Registers are ultra-fast storage locations inside the CPU. While <code>A</code> is central to arithmetic, it is <strong>not</strong> the only working register—<code>R0–R7</code>, <code>B</code>, and <code>DPTR</code> carry much of the workload.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Register</th><th>Width</th><th>Role &amp; Assembly Tie-In</th></tr></thead>
+              <tbody>
+                <tr><td><code>A / ACC</code></td><td>8-bit</td><td>Accumulator for <code>ADD</code>, <code>SUBB</code>, <code>RL</code>, <code>MOVC</code>, <code>MOVX</code>.</td></tr>
+                <tr><td><code>B</code></td><td>8-bit</td><td>Math helper for <code>MUL AB</code> / <code>DIV AB</code>; also addressable as SFR <code>F0H</code>.</td></tr>
+                <tr><td><code>R0–R7</code></td><td>8-bit × 8</td><td>Active bank working registers; <code>R0</code> and <code>R1</code> also act as indirect RAM pointers.</td></tr>
+                <tr><td><code>DPTR (DPH:DPL)</code></td><td>16-bit</td><td>Data pointer for <code>MOVX @DPTR</code> and <code>MOVC A,@A+DPTR</code>.</td></tr>
+                <tr><td><code>PC</code></td><td>16-bit</td><td>Program Counter; not directly addressed as an SFR in assembly.</td></tr>
+                <tr><td><code>SP</code></td><td>8-bit</td><td>Stack Pointer (resets to <code>07H</code>); indexes internal RAM stack.</td></tr>
+                <tr><td><code>PSW</code></td><td>8-bit</td><td>Program Status Word holding flags and bank-select bits.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Register Banks (RS1, RS0)</h3>
+          <p>Internal RAM <code>00H–1FH</code> holds 4 banks of 8 registers each. Selecting <code>RS1:RS0</code> switches which bank <code>R0–R7</code> maps to—useful for fast context switching in interrupts.</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 4 -->
+      <article class="chapter" id="ch4" data-search="memory code ram sfr external mov movc movx">
+        <div class="chapter-head">
+          <h2>Chapter 4 — Memory Organisation</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Space</th><th>Classic 8051 Range</th><th>Access Instructions</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td>Code Memory (ROM)</td><td><code>0000H–0FFFH</code> (4 KB classic)</td><td><code>MOVC</code>, instruction fetch</td><td>Read-only program space; exact size varies by derivative.</td></tr>
+                <tr><td>Internal RAM</td><td><code>00H–7FH</code> (128 B classic)</td><td><code>MOV</code>, <code>@R0/@R1</code>, direct</td><td>Includes banks (00–1FH), bit area (20–2FH), scratchpad.</td></tr>
+                <tr><td>SFRs</td><td><code>80H–FFH</code> (direct addresses)</td><td>Direct <code>MOV</code>, bit ops</td><td>Control registers (P0–P3, TCON, SCON, PSW, ACC, B).</td></tr>
+                <tr><td>External Data (XRAM)</td><td>Up to 64 KB (<code>0000H–FFFFH</code>)</td><td><code>MOVX</code></td><td>Separate from code ROM and internal RAM.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>MOV vs. MOVC vs. MOVX</h3>
+          <ul>
+            <li><strong>MOV:</strong> Internal RAM and SFR transfers (plus immediate loads).</li>
+            <li><strong>MOVC:</strong> Code (program) memory lookup tables using <code>@A+DPTR</code> or <code>@A+PC</code>.</li>
+            <li><strong>MOVX:</strong> External data memory read/write using <code>@DPTR</code> or <code>@R0/@R1</code>.</li>
+          </ul>
+          <pre>MOV  A, 30H          ; Internal RAM[30H] -> A
+MOVC A, @A+DPTR      ; Code ROM[DPTR + A] -> A
+MOVX @DPTR, A        ; A -> External RAM[DPTR]</pre>
+        </div>
+      </article>
+
+      <!-- CHAPTER 5 -->
+      <article class="chapter" id="ch5" data-search="fetch decode execute program counter length 1 2 3 bytes">
+        <div class="chapter-head">
+          <h2>Chapter 5 — Instruction Execution</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <p>The CPU repeatedly runs <strong>Fetch → Decode → Execute</strong>. Each byte read advances <code>PC</code>.</p>
+          <p>Why do lengths vary (1, 2, or 3 bytes)? A register-only instruction like <code>INC A</code> (<code>04H</code>) fits in 1 byte. Adding an immediate constant (<code>MOV A, #25H</code> → <code>74 25</code>) takes 2 bytes. A 16-bit target (<code>LJMP 0200H</code> → <code>02 02 00</code>) takes 3 bytes.</p>
+          <pre>; At 0100H: 74 25   (MOV A, #25H — 2 bytes)
+; 1. Fetch 74H at 0100H -> PC becomes 0101H
+; 2. Fetch 25H at 0101H -> PC becomes 0102H
+; 3. Decode &amp; execute -> A = 25H; next instruction runs at 0102H</pre>
+        </div>
+      </article>
+
+      <!-- CHAPTER 6 -->
+      <article class="chapter" id="ch6" data-search="addressing modes immediate register direct indirect indexed relative">
+        <div class="chapter-head">
+          <h2>Chapter 6 — Addressing Modes</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mode</th><th>CPU Receives</th><th>Data Location</th><th>Example</th></tr></thead>
+              <tbody>
+                <tr><td>Immediate</td><td>Literal constant (<code>#</code>)</td><td>Inside instruction bytes</td><td><code>MOV A, #25H</code></td></tr>
+                <tr><td>Register</td><td>Register index (<code>R0–R7</code>)</td><td>Active register bank</td><td><code>MOV A, R0</code></td></tr>
+                <tr><td>Direct</td><td>8-bit RAM/SFR address</td><td><code>RAM[addr]</code> or SFR</td><td><code>MOV A, 25H</code></td></tr>
+                <tr><td>Register Indirect</td><td>Pointer register (<code>@R0</code>)</td><td><code>RAM[R0]</code> (address is data in R0)</td><td><code>MOV A, @R0</code></td></tr>
+                <tr><td>Indexed</td><td>Base + <code>A</code></td><td>Code ROM (<code>MOVC</code>) / table (<code>JMP</code>)</td><td><code>MOVC A, @A+DPTR</code></td></tr>
+                <tr><td>Relative</td><td>Signed 8-bit offset</td><td><code>(PC after instr) + offset</code></td><td><code>SJMP LOOP</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">Never confuse an address with its contents: if <code>R0 = 25H</code> and <code>RAM[25H] = 60H</code>, then <code>MOV A, @R0</code> loads <code>60H</code>, whereas <code>MOV A, R0</code> loads <code>25H</code>.</div>
+        </div>
+      </article>
+
+      <!-- CHAPTER 7 -->
+      <article class="chapter" id="ch7" data-search="instruction set data transfer arithmetic logical branching bit stack machine control">
+        <div class="chapter-head">
+          <h2>Chapter 7 — Instruction Set</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <ul>
+            <li><strong>Data Transfer:</strong> <code>MOV</code>, <code>MOVC</code>, <code>MOVX</code>, <code>XCH</code>, <code>SWAP</code>.</li>
+            <li><strong>Arithmetic:</strong> <code>ADD</code>, <code>ADDC</code>, <code>SUBB</code>, <code>INC</code>, <code>DEC</code>, <code>MUL AB</code>, <code>DIV AB</code>, <code>DA A</code>.</li>
+            <li><strong>Logical:</strong> <code>ANL</code>, <code>ORL</code>, <code>XRL</code>, <code>CLR A</code>, <code>CPL A</code>, <code>RL</code>, <code>RLC</code>, <code>RR</code>, <code>RRC</code>.</li>
+            <li><strong>Branching:</strong> <code>SJMP</code>, <code>AJMP</code>, <code>LJMP</code>, <code>JZ</code>, <code>JNZ</code>, <code>JC</code>, <code>JNC</code>, <code>CJNE</code>, <code>DJNZ</code>.</li>
+            <li><strong>Bit Manipulation:</strong> <code>SETB</code>, <code>CLR bit</code>, <code>CPL bit</code>, <code>JB</code>, <code>JNB</code>, <code>JBC</code>.</li>
+            <li><strong>Stack Operations:</strong> <code>PUSH</code>, <code>POP</code>, <code>ACALL</code>, <code>LCALL</code>, <code>RET</code>, <code>RETI</code>.</li>
+            <li><strong>Machine Control:</strong> <code>NOP</code>.</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- CHAPTER 8 -->
+      <article class="chapter" id="ch8" data-search="flags psw cy ac ov p rs1 rs0 f0 carry overflow">
+        <div class="chapter-head">
+          <h2>Chapter 8 — Flags and PSW</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <ul>
+            <li><strong>CY (PSW.7):</strong> Unsigned carry-out from bit 7 (or borrow in <code>SUBB</code>).</li>
+            <li><strong>AC (PSW.6):</strong> Auxiliary carry from bit 3 to bit 4 (used by <code>DA A</code>).</li>
+            <li><strong>F0 (PSW.5):</strong> General-purpose user flag.</li>
+            <li><strong>RS1, RS0 (PSW.4, PSW.3):</strong> Register bank select bits.</li>
+            <li><strong>OV (PSW.2):</strong> Signed two's-complement overflow (also indicates divide-by-zero in <code>DIV AB</code>).</li>
+            <li><strong>P (PSW.0):</strong> Parity flag (even parity of Accumulator).</li>
+          </ul>
+          <p><strong>Carry vs. Signed Overflow:</strong> Adding <code>0FFH + 01H</code> gives <code>00H</code> with <code>CY = 1</code> (unsigned carry), but <code>OV = 0</code> (signed <code>-1 + 1 = 0</code> did not overflow). Adding <code>7FH + 01H</code> gives <code>80H</code> with <code>CY = 0</code>, but <code>OV = 1</code> (signed <code>+127 + 1</code> overflowed into negative range).</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 9 -->
+      <article class="chapter" id="ch9" data-search="stack lifo sp push pop call ret subroutine">
+        <div class="chapter-head">
+          <h2>Chapter 9 — Stack and Subroutines</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <p>The 8051 stack is <strong>LIFO</strong> (Last In, First Out) and grows <strong>upward</strong> in internal RAM. <code>PUSH</code> increments <code>SP</code> before writing; <code>POP</code> reads then decrements <code>SP</code>.</p>
+          <div class="diagram-box">
+            <div class="stack-visual">
+              <div class="stack-slot sp"><span>RAM[09H]</span><span>Return PCH (top) ← SP</span></div>
+              <div class="stack-slot"><span>RAM[08H]</span><span>Return PCL</span></div>
+              <div class="stack-slot"><span>RAM[07H]</span><span>Reset SP base</span></div>
+            </div>
+          </div>
+          <p><code>LCALL</code>/<code>ACALL</code> push the 16-bit return address onto the stack so <code>RET</code> can restore <code>PC</code>. Always balance <code>PUSH</code> and <code>POP</code> inside subroutines.</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 10 -->
+      <article class="chapter" id="ch10" data-search="assembly programming addition subtraction loop djnz branch movx">
+        <div class="chapter-head">
+          <h2>Chapter 10 — Assembly Programming</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <h3>1. 8-Bit Addition</h3>
+          <pre>MOV A, #25H      ; A = 25H
+ADD A, #12H      ; A = 37H, CY = 0</pre>
+          <p><strong>Result:</strong> <code>A = 37H</code>. Used for summing sensor readings.</p>
+
+          <h3>2. 8-Bit Subtraction</h3>
+          <pre>CLR C            ; clear borrow flag
+MOV A, #50H      ; A = 50H
+SUBB A, #20H     ; A = 30H, CY = 0</pre>
+          <p><strong>Result:</strong> <code>A = 30H</code>.</p>
+
+          <h3>3. Data Transfer (Internal RAM Copy)</h3>
+          <pre>MOV R0, #20H     ; source pointer
+MOV A, @R0       ; read RAM[20H]
+MOV 30H, A       ; store in RAM[30H]</pre>
+          <p><strong>Result:</strong> <code>RAM[30H]</code> equals <code>RAM[20H]</code>.</p>
+
+          <h3>4. Loop Using DJNZ</h3>
+          <pre>MOV R2, #04H     ; loop count
+MOV A, #00H      ; accumulator starts at 0
+LOOP:
+  INC A          ; A += 1
+  DJNZ R2, LOOP  ; decrement R2; repeat if != 0</pre>
+          <p><strong>Result:</strong> <code>A = 04H</code>, <code>R2 = 00H</code>.</p>
+
+          <h3>5. Conditional Branching (CJNE)</h3>
+          <pre>MOV A, #08H
+CJNE A, #10H, DIFF ; 08H &lt; 10H -> jumps, CY = 1
+DIFF: NOP</pre>
+          <p><strong>Result:</strong> Branches to <code>DIFF</code> with <code>CY = 1</code>.</p>
+
+          <h3>6. External Memory Access (MOVX)</h3>
+          <pre>MOV DPTR, #2000H ; external RAM address
+MOV A, #55H      ; data byte
+MOVX @DPTR, A    ; write 55H to XRAM[2000H]
+MOVX A, @DPTR    ; read back into A</pre>
+          <p><strong>Result:</strong> <code>XRAM[2000H] = 55H</code>, <code>A = 55H</code>.</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 11 -->
+      <article class="chapter" id="ch11" data-search="machine code opcode operand bytes 74 25">
+        <div class="chapter-head">
+          <h2>Chapter 11 — Understanding Machine Code</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <p>Assemblers translate human-readable mnemonics into hexadecimal bytes stored in code memory. For <code>MOV A, #25H</code>:</p>
+          <ul>
+            <li><strong>Opcode (<code>74H</code>):</strong> Tells the CPU to load an immediate byte into <code>A</code>.</li>
+            <li><strong>Operand (<code>25H</code>):</strong> The immediate constant placed into <code>A</code>.</li>
+            <li><strong>Length:</strong> 2 bytes total (<code>74 25</code>).</li>
+          </ul>
+          <p>Explore every hex position interactively in <a href="opcode.html">Opcode Reference (opcode.html)</a>.</p>
+        </div>
+      </article>
+
+      <!-- CHAPTER 12 -->
+      <article class="chapter" id="ch12" data-search="using v8051 trainer assembly opcode modes">
+        <div class="chapter-head">
+          <h2>Chapter 12 — Using V8051</h2>
+          <button type="button" class="chapter-toggle">Toggle</button>
+        </div>
+        <div class="chapter-body">
+          <ol>
+            <li><strong>Trainer Mode:</strong> Enter raw hex opcodes and inspect register/flag updates directly.</li>
+            <li><strong>Assembly Mode:</strong> Write, assemble, load, run, and single-step assembly programs.</li>
+            <li><strong>Opcode Reference:</strong> Search all 256 positions (<code>00H–FFH</code>) and inspect CPU data flow.</li>
+          </ol>
+          <div class="mode-links">
+            <a class="mode-btn" href="index.html">Open Trainer Mode</a>
+            <a class="mode-btn secondary" href="assembly.html">Open Assembly Mode</a>
+            <a class="mode-btn secondary" href="opcode.html">Open Opcode Reference</a>
+          </div>
+        </div>
+      </article>
+
+      <div class="no-match" id="noMatch">No chapters match your search term.</div>
+    </main>
+  </div>
+
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">↑ Top</button>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Hamburger menu
+      const menuToggle = document.getElementById("menuToggle");
+      const mainNav = document.getElementById("mainNav");
+      menuToggle.addEventListener("click", () => {
+        const open = mainNav.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+      });
+
+      // Collapse / Expand chapters
+      const chapters = Array.from(document.querySelectorAll(".chapter"));
+      chapters.forEach(ch => {
+        const head = ch.querySelector(".chapter-head");
+        const btn = ch.querySelector(".chapter-toggle");
+        head.addEventListener("click", () => {
+          const collapsed = ch.classList.toggle("collapsed");
+          btn.textContent = collapsed ? "Expand" : "Toggle";
+        });
+      });
+
+      document.getElementById("expandAll").addEventListener("click", () => {
+        chapters.forEach(ch => {
+          ch.classList.remove("collapsed");
+          ch.querySelector(".chapter-toggle").textContent = "Toggle";
+        });
+      });
+
+      document.getElementById("collapseAll").addEventListener("click", () => {
+        chapters.forEach(ch => {
+          ch.classList.add("collapsed");
+          ch.querySelector(".chapter-toggle").textContent = "Expand";
+        });
+      });
+
+      // Search within guide chapters
+      const searchInput = document.getElementById("guideSearch");
+      const noMatch = document.getElementById("noMatch");
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let visible = 0;
+        chapters.forEach(ch => {
+          const hay = (ch.textContent + " " + (ch.dataset.search || "")).toLowerCase();
+          const match = !q || hay.includes(q);
+          ch.style.display = match ? "" : "none";
+          if (match) {
+            visible++;
+            if (q) {
+              ch.classList.remove("collapsed");
+              ch.querySelector(".chapter-toggle").textContent = "Toggle";
+            }
+          }
+        });
+        noMatch.style.display = visible === 0 ? "block" : "none";
+      });
+
+      // Active TOC link on scroll & Back-to-top
+      const tocLinks = Array.from(document.querySelectorAll("#tocList a"));
+      const backToTop = document.getElementById("backToTop");
+
+      window.addEventListener("scroll", () => {
+        backToTop.classList.toggle("visible", window.scrollY > 360);
+        let currentId = "";
+        chapters.forEach(ch => {
+          if (ch.style.display === "none") return;
+          const rect = ch.getBoundingClientRect();
+          if (rect.top <= 120) currentId = ch.id;
+        });
+        tocLinks.forEach(a => {
+          a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
+        });
+      }, { passive: true });
+
+      backToTop.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    })();
+  </script>
+</body>
+</html>

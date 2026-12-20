@@ -1,0 +1,272 @@
+/* ===========================
+   ASSEMBLY MODE
+=========================== */
+
+.assembly-panel {
+  width: 100%;
+  color: var(--txt);
+  font-family: system-ui, sans-serif;
+}
+
+/* Header */
+
+.assembly-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.assembly-header h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.assembly-header p {
+  font-size: 12px;
+  color: var(--dim);
+  margin: 4px 0 0;
+}
+
+.mode-badge {
+  font-size: 11px;
+  padding: 5px 9px;
+  color: var(--amb);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+
+/* Toolbar */
+
+.asm-toolbar {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.asm-toolbar input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  background: var(--pnl);
+  color: var(--txt);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  font: inherit;
+}
+
+.asm-toolbar button {
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+/* Sections */
+
+.asm-section {
+  background: var(--pnl);
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.section-heading span:last-child {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+/* Editor */
+
+#asmEditor {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  resize: vertical;
+  padding: 14px;
+  border: none;
+  outline: none;
+  background: #0b1014;
+  color: #a9d8a3;
+  font: 13px/1.8 monospace;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+#asmEditor::placeholder {
+  color: #65736a;
+}
+
+/* Action Buttons */
+
+.asm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.asm-actions button {
+  min-height: 45px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.asm-actions .primary-btn {
+  background: #263d32;
+  border-color: #416b50;
+  color: #9be5a8;
+}
+
+/* Status */
+
+.asm-status {
+  padding: 10px;
+  margin-bottom: 12px;
+  background: var(--pnl);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--amb);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--amb);
+}
+
+.asm-status.success {
+  border-left-color: #65c982;
+  color: #65c982;
+}
+
+.asm-status.error {
+  border-left-color: #ff6258;
+  color: #ff8178;
+}
+
+/* Machine Code Listing */
+
+.listing-header,
+.listing-row {
+  display: grid;
+  grid-template-columns: 24% 27% 49%;
+  gap: 4px;
+  align-items: center;
+  padding: 10px;
+  font-family: monospace;
+}
+
+.listing-header {
+  background: #11171c;
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.machine-listing {
+  max-height: 300px;
+  overflow: auto;
+}
+
+.listing-row {
+  border-bottom: 1px solid var(--edge);
+  font-size: 11px;
+}
+
+.listing-row .address {
+  color: #e8b45b;
+}
+
+.listing-row .hex {
+  color: #83d5a0;
+  word-break: break-word;
+}
+
+.listing-row .instruction {
+  color: var(--txt);
+  overflow-wrap: anywhere;
+}
+
+.empty-list {
+  padding: 20px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+/* Errors */
+
+.asm-errors {
+  padding: 12px;
+  min-height: 45px;
+  font: 12px/1.7 monospace;
+  color: #8ed49c;
+  overflow-wrap: anywhere;
+}
+
+.asm-errors .error-item {
+  color: #ff8178;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+/* Mobile adjustments */
+
+@media (max-width: 360px) {
+  .asm-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .asm-toolbar input {
+    flex-basis: 100%;
+  }
+
+  .listing-header,
+  .listing-row {
+    grid-template-columns: 22% 28% 50%;
+    padding: 8px 6px;
+    font-size: 10px;
+  }
+}
+
+
+/* CPU Monitor */
+
+.cpu-monitor {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 14px;
+  font: 13px monospace;
+  background: #0b1014;
+}
+
+.cpu-monitor div {
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--dim);
+}
+
+.cpu-monitor span {
+  color: #83d5a0;
+  font-weight: bold;
+}
+
+/* Stop button */
+
+#stopBtn {
+  background: #482522;
+  border-color: #80433d;
+  color: #ff8178;
+}
+
