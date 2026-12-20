@@ -704,20 +704,16 @@ document.addEventListener("DOMContentLoaded", function () {
   // MENU
   // --------------------------------
 
-  const menuToggle = $("menuToggle");
-  const sideMenu = $("side_menu");
+  // Shared navigation menu
+const menuToggle = document.getElementById("menuToggle");
+const sideMenu = document.getElementById("side_menu");
 
-  if (menuToggle && sideMenu) {
-
-    menuToggle.addEventListener("click", function () {
-
-      const isOpen = menuToggle.classList.toggle("active");
-
-      sideMenu.style.left = isOpen ? "0%" : "-100%";
-
+if (menuToggle && sideMenu) {
+    menuToggle.addEventListener("click", () => {
+        const isOpen = menuToggle.classList.toggle("active");
+        sideMenu.style.left = isOpen ? "0%" : "-100%";
     });
-
-  }
+}
 
 });
 </script>
