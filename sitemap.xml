@@ -3,28 +3,28 @@
 
     <!-- Home / Hardware Trainer -->
     <url>
-        <loc>https://YOUR-DOMAIN.com/</loc>
+        <loc>https://v8051-trainer.netlify.app/</loc>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
 
     <!-- Assembly Programming -->
     <url>
-        <loc>https://YOUR-DOMAIN.com/assembly.html</loc>
+        <loc>https://v8051-trainer.netlify.app/assembly.html</loc>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>
     </url>
 
     <!-- Opcode Reference -->
     <url>
-        <loc>https://YOUR-DOMAIN.com/opcode.html</loc>
+        <loc>https://v8051-trainer.netlify.app/opcode.html</loc>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>
     </url>
 
     <!-- 8051 Learning Guide -->
     <url>
-        <loc>https://YOUR-DOMAIN.com/guide.html</loc>
+        <loc>https://v8051-trainer.netlify.app/guide.html</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>

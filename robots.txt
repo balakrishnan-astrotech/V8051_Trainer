@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://v8051-trainer.netlify.app/sitemap.xml
